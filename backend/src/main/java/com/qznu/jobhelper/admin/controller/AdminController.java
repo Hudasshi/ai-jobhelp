@@ -41,12 +41,14 @@ public class AdminController {
         this.adminService = adminService;
     }
 
+    /** 管理端总览：用户、诊断、投递、AI 调用和成本统计。 */
     @GetMapping("/stats")
     public Result<Map<String, Object>> stats(
             @RequestParam(defaultValue = "7") int days) {
         return Result.ok(adminService.stats(days));
     }
 
+    /** 分页查询用户，支持用户名/昵称、状态和注册日期范围筛选。 */
     @GetMapping("/users")
     public Result<Map<String, Object>> users(
             @RequestParam(required = false) String keyword,
@@ -60,11 +62,17 @@ public class AdminController {
         return Result.ok(adminService.pageUsers(keyword, status, startDate, endDate, page, size));
     }
 
+    /** 查询单个用户的脱敏资料、今日配额和最近三条诊断摘要。 */
     @GetMapping("/users/{id}")
     public Result<Map<String, Object>> user(@PathVariable Long id) {
         return Result.ok(adminService.userDetail(id));
     }
 
+    /**
+     * 调整用户每日 AI 配额上限。
+     *
+     * <p>只改上限，不重置当天已用次数；操作成功后写 quota_adjust 审计日志。</p>
+     */
     @PutMapping("/users/{id}/quota")
     public Result<Map<String, Object>> quota(@PathVariable Long id,
                                              @Valid @RequestBody QuotaOverrideRequest request,
@@ -74,6 +82,7 @@ public class AdminController {
                 RequestUtils.clientIp(servletRequest)));
     }
 
+    /** 禁用或启用用户；管理员不能禁用自己。 */
     @PutMapping("/users/{id}/status")
     public Result<Map<String, Object>> status(@PathVariable Long id,
                                               @Valid @RequestBody UserStatusRequest request,
@@ -83,6 +92,7 @@ public class AdminController {
                 RequestUtils.clientIp(servletRequest)));
     }
 
+    /** 分页查询脱敏诊断记录，仅供管理端排障，不返回报告正文。 */
     @GetMapping("/diagnoses")
     public Result<Map<String, Object>> diagnoses(
             @RequestParam(required = false) Long userId,
@@ -97,6 +107,7 @@ public class AdminController {
                 userId, status, startDate, endDate, page, size));
     }
 
+    /** 分页查询 AI 调用元数据，支持场景、状态和日期范围筛选。 */
     @GetMapping("/ai-logs")
     public Result<Map<String, Object>> aiLogs(
             @RequestParam(required = false) String scene,
@@ -111,6 +122,7 @@ public class AdminController {
                 scene, status, startDate, endDate, page, size));
     }
 
+    /** 分页查询系统审计日志，action/result 对应冻结的日志字典。 */
     @GetMapping("/logs")
     public Result<Map<String, Object>> logs(
             @RequestParam(required = false) String action,
@@ -125,11 +137,15 @@ public class AdminController {
                 action, result, startDate, endDate, page, size));
     }
 
+    /** 返回系统配置白名单键及当前生效值。 */
     @GetMapping("/configs")
     public Result<Map<String, Object>> configs() {
         return Result.ok(adminService.configs());
     }
 
+    /**
+     * 批量更新系统配置。服务层先全量校验，再由配置服务单事务写入并刷新缓存。
+     */
     @PutMapping("/configs")
     public Result<Map<String, Object>> configs(
             @Valid @RequestBody ConfigUpdateRequest request) {

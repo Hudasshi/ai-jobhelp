@@ -1,0 +1,8 @@
+{
+  "Command": "mvn.cmd test -Dtest=QuotaRedisReviewIT",
+  "Directory": "C:\\Users\\胡大师\\Desktop\\基于 Spring Boot 与 Vue 的 AI 求职助手\\AI求职助手系统\\backend",
+  "Started": "2026-11-09T23:06:33.8773871+08:00",
+  "Finished": "2026-11-09T23:06:40.3502954+08:00",
+  "ExitCode": 0,
+  "Log": "C:\\Users\\胡大师\\Desktop\\基于 Spring Boot 与 Vue 的 AI 求职助手\\AI求职助手系统\\review-artifacts\\fix-20261109\\maven-redis.log"
+}

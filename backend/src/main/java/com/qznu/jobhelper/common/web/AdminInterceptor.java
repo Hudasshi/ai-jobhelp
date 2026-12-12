@@ -16,6 +16,10 @@ import org.springframework.web.servlet.HandlerInterceptor;
 @Component
 public class AdminInterceptor implements HandlerInterceptor {
 
+    /**
+     * 只接受数据库实时角色为 admin 的用户。
+     * 这样管理员被降级后，旧 Token 也不会继续拥有管理权限。
+     */
     @Override
     public boolean preHandle(HttpServletRequest request,
                              HttpServletResponse response,

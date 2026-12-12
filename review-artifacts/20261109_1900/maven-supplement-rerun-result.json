@@ -1,0 +1,7 @@
+{
+  "Command": "mvn.cmd test -Dtest=QuotaFailureReviewTest,TaskLifecycleReviewTest,AiGatewayReviewTest,QuotaRedisReviewIT",
+  "Directory": "C:\\Users\\胡大师\\Desktop\\基于 Spring Boot 与 Vue 的 AI 求职助手\\AI求职助手系统\\backend",
+  "Started": "2026-11-09T21:15:00.6877695+08:00",
+  "Finished": "2026-11-09T21:15:20.8275835+08:00",
+  "ExitCode": 1
+}

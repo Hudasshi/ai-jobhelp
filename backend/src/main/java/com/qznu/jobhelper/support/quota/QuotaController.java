@@ -21,6 +21,12 @@ public class QuotaController {
         this.quotaService = quotaService;
     }
 
+    /**
+     * 查询当前用户今日配额。
+     *
+     * <p>quotaUsed 是真实累计消耗，即使管理员把上限调低到已用次数以下，
+     * 也不会隐藏历史用量；remaining 最小为 0。</p>
+     */
     @GetMapping("/remaining")
     public Result<Map<String, Object>> remaining() {
         QuotaService.QuotaSnapshot snapshot = quotaService.remaining(UserContext.requireUserId());

@@ -1,4 +1,5 @@
 <template>
+  <!-- 简历工作台：版本列表、上传解析、能力库生成、草稿预览与保存。 -->
   <div class="page">
     <div class="page-head">
       <div><h1>简历工作台</h1><p>版本一旦保存就是快照；后续修改能力库，不会悄悄改动已投递的简历。</p></div>
@@ -9,6 +10,7 @@
     </div>
 
     <div class="resume-layout">
+      <!-- 左侧版本卡片；版本保存后是快照，不随能力库修改而自动变化。 -->
       <section>
         <div v-if="resumes.length" class="resume-grid">
           <article v-for="resume in resumes" :key="resume.id" class="resume-card panel">
@@ -19,7 +21,10 @@
             <h3>{{ resume.name }}</h3>
             <p class="target">{{ resume.targetPosition || '通用版本 · 未指定目标岗位' }}</p>
             <div class="resume-stats">
-              <div><strong>{{ resume.items?.length || 0 }}</strong><span>条目</span></div>
+              <div>
+                <strong>{{ resume.sourceType === 'upload' ? (resume.contentLength || 0) : (resume.items?.length || 0) }}</strong>
+                <span>{{ resume.sourceType === 'upload' ? '正文字符' : '条目' }}</span>
+              </div>
               <div><strong>{{ resume.syncStatus ? '有更新' : '最新' }}</strong><span>能力库</span></div>
             </div>
             <p class="time">更新于 {{ resume.updatedAt }}</p>
@@ -36,6 +41,7 @@
         </div>
       </section>
 
+      <!-- 右侧制作建议和来源统计，帮助用户理解生成/上传/诊断三条路径。 -->
       <aside class="side-stack">
         <div class="panel panel-pad guide-card">
           <span class="pill">制作建议</span>
@@ -56,6 +62,7 @@
       </aside>
     </div>
 
+    <!-- 上传弹窗只负责选择文件，解析过程由异步任务轮询完成。 -->
     <el-dialog v-model="uploadVisible" title="上传已有简历" width="min(560px, 94vw)">
       <div class="upload-tip">支持 PDF、DOCX、TXT，单文件不超过 10MB。系统会抽取文本并拆成待确认真实条目。</div>
       <el-upload drag :auto-upload="false" :limit="1" accept=".pdf,.docx,.txt" :on-change="onFileChange" :on-remove="() => uploadFile = null">
@@ -68,6 +75,7 @@
       </template>
     </el-dialog>
 
+    <!-- 生成/合成弹窗：两种模式共用表单，upload 模式会锁定条目集合。 -->
     <el-dialog
       v-model="generateVisible"
       :title="composeMode === 'upload' ? '用当前能力库合成简历' : '从能力库生成简历'"
@@ -96,11 +104,13 @@
       </template>
     </el-dialog>
 
+    <!-- 预览弹窗同时服务“已保存版本”和“AI 草稿”，草稿多一个保存按钮。 -->
     <el-dialog v-model="previewVisible" :title="previewMode === 'draft' ? '草稿预览' : '简历预览'" width="min(900px, 96vw)">
       <div class="preview-meta" v-if="previewMode === 'saved'">
         <span>{{ previewResume?.name }}</span><span>{{ previewResume?.targetPosition || '通用版本' }}</span>
       </div>
-      <div class="markdown-box preview-box">{{ previewText || '暂无正文' }}</div>
+      <MarkdownPreview v-if="previewText" :content="previewText" class="markdown-box preview-box" />
+      <div v-else class="markdown-box preview-box">暂无正文</div>
       <template #footer>
         <el-button @click="previewVisible = false">关闭</el-button>
         <el-button v-if="previewMode === 'draft'" type="primary" :loading="savingVersion" @click="saveDraft">保存为新版本</el-button>
@@ -113,22 +123,27 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { abilityApi, resumeApi, taskApi } from '../api'
+import MarkdownPreview from '../components/MarkdownPreview.vue'
 import { pollTask } from '../utils/poll'
 import { abilityTypeLabels } from '../utils/format'
 
 const resumes = ref([])
 const total = ref(0)
+// 服务端分页；每页 9 个版本，保持三列卡片布局。
 const page = ref(1)
 const pageSize = 9
+// 上传相关状态。
 const uploadVisible = ref(false)
 const uploadFile = ref(null)
 const uploading = ref(false)
+// 生成/合成相关状态；composeMode 区分 generate 和 upload 两条保存路径。
 const generateVisible = ref(false)
 const generating = ref(false)
 const composeMode = ref('generate')
 const composeSourceResumeId = ref(null)
 const availableEntries = ref([])
 const generateForm = reactive({ name: '', targetPosition: '', entryIds: [] })
+// 预览相关状态；draftTask 保存异步生成任务，保存版本时需要 taskId。
 const previewVisible = ref(false)
 const previewMode = ref('saved')
 const previewText = ref('')
@@ -136,22 +151,36 @@ const previewResume = ref(null)
 const draftTask = ref(null)
 const savingVersion = ref(false)
 
+/** 来源类型标签，和后端 sourceType 字段保持一一对应。 */
 const sourceLabel = (type) => ({ upload: '上传', generate: '生成', diagnose: '诊断合成' }[type] || type)
+/** 版本解析状态标签。 */
 const statusLabel = (status) => ({ parsing: '解析中', ready: '就绪', failed: '失败' }[status] || status)
+/** 能力条目类型标签。 */
 const abilityType = (type) => abilityTypeLabels[type] || type
+/** 从能力条目明细中取一段适合卡片展示的短文本。 */
 function detailPreview(entry) {
   const text = entry.detail?.description || entry.detail?.result || entry.detail?.level || entry.detail?.school || ''
   return String(text).slice(0, 60) || '已确认条目'
 }
+/** 统计当前页各来源的版本数量。 */
 function countBySource(type) { return resumes.value.filter((item) => item.sourceType === type).length }
 
+/** 加载当前页简历版本，分页和总数均由服务端返回。 */
 async function load() {
   const data = await resumeApi.list({ page: page.value, size: pageSize })
   resumes.value = data.records
   total.value = data.total
 }
+/** 打开上传弹窗并清掉上一次选择的文件。 */
 function openUpload() { uploadFile.value = null; uploadVisible.value = true }
+/** 记住 el-upload 选中的原始 File 对象。 */
 function onFileChange(file) { uploadFile.value = file.raw }
+/**
+ * 上传简历并等待解析任务结束。
+ *
+ * <p>上传接口立即返回 taskId，真正的文本抽取/字段解析在异步任务中执行；
+ * 成功提示中的 inserted/skipped 是后端解析明细的统计结果。</p>
+ */
 async function startUpload() {
   if (!uploadFile.value) return ElMessage.warning('请先选择文件')
   uploading.value = true
@@ -169,6 +198,12 @@ async function startUpload() {
     if (error.message) ElMessage.error(error.message)
   } finally { uploading.value = false }
 }
+/**
+ * 打开“从能力库生成”弹窗。
+ *
+ * <p>只获取 confirmed 且 enabled=1 的条目，避免把未确认的 AI 结果或
+ * 用户已停用的经历写进新简历。</p>
+ */
 async function openGenerate() {
   composeMode.value = 'generate'
   composeSourceResumeId.value = null
@@ -179,6 +214,12 @@ async function openGenerate() {
   availableEntries.value = data.records
   generateVisible.value = true
 }
+/**
+ * 根据当前模式生成或合成简历。
+ *
+ * <p>generate 模式走异步 AI 草稿，用户预览后再保存；upload 模式要求
+ * 提交当前全部可用条目，后端直接生成并保存一个固定版本。</p>
+ */
 async function startGenerate() {
   if (!generateForm.name.trim()) return ElMessage.warning('请填写版本名称')
   if (!generateForm.entryIds.length) return ElMessage.warning('至少选择一条能力经历')
@@ -215,6 +256,7 @@ async function startGenerate() {
     if (error.message) ElMessage.error(error.message)
   } finally { generating.value = false }
 }
+/** 把 AI 草稿保存为正式版本，草稿任务主键是来源凭据。 */
 async function saveDraft() {
   savingVersion.value = true
   try {
@@ -229,12 +271,14 @@ async function saveDraft() {
     await load()
   } finally { savingVersion.value = false }
 }
+/** 打开已保存版本的预览。 */
 function viewResume(resume) {
   previewResume.value = resume
   previewText.value = resume.contentMd || ''
   previewMode.value = 'saved'
   previewVisible.value = true
 }
+/** 用当前能力库为上传版本生成一个“条目合成版”。 */
 async function openSynthesize(resume) {
   composeMode.value = 'upload'
   composeSourceResumeId.value = resume.id
@@ -245,6 +289,7 @@ async function openSynthesize(resume) {
   generateForm.entryIds = data.records.map((entry) => entry.id)
   generateVisible.value = true
 }
+/** 删除简历版本，操作前要求二次确认。 */
 async function remove(resume) {
   await ElMessageBox.confirm(`删除简历版本“${resume.name}”？`, '删除版本', { type: 'warning' })
   await resumeApi.remove(resume.id)
@@ -255,6 +300,7 @@ onMounted(load)
 </script>
 
 <style scoped>
+/* 简历版本网格与右侧辅助栏样式。 */
 .resume-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
 .resume-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px; }
 .resume-card { padding: 21px; border-top: 4px solid var(--brand); min-height: 230px; display: flex; flex-direction: column; }

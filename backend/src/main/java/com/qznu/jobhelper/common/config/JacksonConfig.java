@@ -25,6 +25,12 @@ public class JacksonConfig {
     private static final DateTimeFormatter DATE =
             DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
+    /**
+     * 为 LocalDate/LocalDateTime 同时注册序列化和反序列化器。
+     *
+     * <p>这样接口返回 `yyyy-MM-dd HH:mm:ss`，前端提交同样格式时也能被正确解析，
+     * 不会因默认 ISO 的 `T` 字符产生前后端格式不一致。</p>
+     */
     @Bean
     public Jackson2ObjectMapperBuilderCustomizer javaTimeCustomizer() {
         return builder -> {

@@ -1,5 +1,7 @@
 <template>
+  <!-- 登录页采用品牌介绍 + 表单双栏布局，窄屏时自动折叠为单栏。 -->
   <div class="auth-shell">
+    <!-- 左侧品牌价值说明，不依赖任何接口数据。 -->
     <section class="auth-hero">
       <div class="brand"><span class="brand-mark">AI</span> 求职助手</div>
       <div class="hero-copy">
@@ -17,6 +19,7 @@
       </div>
     </section>
 
+    <!-- 右侧登录表单：前端校验只改善体验，账号合法性仍由后端判断。 -->
     <section class="auth-form-side">
       <div class="login-card">
         <div class="form-head">
@@ -54,21 +57,46 @@ import { auth } from '../stores/auth'
 
 const router = useRouter()
 const route = useRoute()
+// el-form 实例用于提交前统一触发表单校验。
 const formRef = ref()
+// loading 防止用户重复点击提交。
 const loading = ref(false)
+// 默认填入演示账号，便于课程验收；真实用户可直接覆盖。
 const form = reactive({ username: 'demo', password: '123456' })
+// 登录只做必填校验，错误密码统一由后端返回，避免前端泄露账号是否存在。
 const rules = {
   username: [{ required: true, message: '请输入用户名', trigger: 'blur' }],
   password: [{ required: true, message: '请输入密码', trigger: 'blur' }]
 }
 
+/**
+ * 一键填入演示账号。
+ *
+ * @param {string} username 演示用户名
+ * @param {string} password 演示密码
+ */
 function fill(username, password) {
   form.username = username
   form.password = password
 }
 
+/**
+ * 校验并提交登录。
+ *
+ * <p>登录成功后先写入会话，再根据 redirect 或角色决定跳转目标；
+ * 这样刷新页面和目标页的请求都能带上新 token。</p>
+ */
 async function submit() {
-  await formRef.value.validate()
+  /*
+   * Element Plus 校验失败会 reject 一个字段集合，而不是返回 false。
+   * 校验失败本来就会在表单上展示提示，这里必须吞掉该控制流，
+   * 否则点击按钮会产生未处理的 Promise rejection。
+   */
+  try {
+    await formRef.value.validate()
+  } catch {
+    return
+  }
   loading.value = true
   try {
     const data = await authApi.login(form)
@@ -83,6 +111,7 @@ async function submit() {
 </script>
 
 <style scoped>
+/* 登录页双栏与品牌背景；表单宽度限制避免超宽屏输入过长。 */
 .auth-shell { min-height: 100vh; display: grid; grid-template-columns: 1.15fr 0.85fr; background: #fff; }
 .auth-hero {
   position: relative; overflow: hidden; padding: 48px 64px; color: #fff;

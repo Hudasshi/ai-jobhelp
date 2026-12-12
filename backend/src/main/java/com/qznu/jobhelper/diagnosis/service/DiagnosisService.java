@@ -46,6 +46,9 @@ public class DiagnosisService {
     private final JsonUtils jsonUtils;
     private final Clock clock;
 
+    /**
+     * 诊断服务通过简历/投递/岗位端口校验资源归属，并把耗时分析交给异步任务。
+     */
     public DiagnosisService(ResumeService resumeService,
                             DeliveryRecordMapper deliveryMapper,
                             JobTargetMapper jobTargetMapper,
@@ -64,6 +67,12 @@ public class DiagnosisService {
         this.clock = clock;
     }
 
+    /**
+     * 校验简历和可选投递的归属，冻结本次诊断输入后提交异步任务。
+     *
+     * <p>任务快照包含简历内容、JD、岗位标题和用户名；Worker 不再回查这些
+     * 可编辑数据，保证用户提交后即使修改简历，本报告仍对应提交时版本。</p>
+     */
     public Map<String, Object> create(Long userId, CreateDiagnosisRequest request) {
         UserResume resume = resumeService.requireOwned(userId, request.resumeId());
         if (!"ready".equals(resume.getStatus())) {
@@ -104,6 +113,10 @@ public class DiagnosisService {
         return Map.of("taskId", taskId);
     }
 
+    /**
+     * 查询诊断详情。超过保留期或报告正文为空时统一返回 notFound，
+     * 避免前端区分“已清理”和“从未存在”而泄露历史。
+     */
     public Map<String, Object> get(Long userId, Long id) {
         ResumeDiagnoseRecord record = requireOwned(userId, id);
         if (isExpired(record)) {
@@ -116,6 +129,7 @@ public class DiagnosisService {
         return toDetail(record);
     }
 
+    /** 分页查询诊断摘要，只返回列表卡片需要的小字段。 */
     public Map<String, Object> page(Long userId, String status, long page, long size) {
         if (status != null && !status.isBlank()
                 && !List.of("success", "degraded", "failed").contains(status)) {
@@ -194,11 +208,16 @@ public class DiagnosisService {
         return record;
     }
 
+    /** 诊断报告默认保留 180 天，过期后按不存在处理。 */
     private boolean isExpired(ResumeDiagnoseRecord record) {
         return record.getCreatedAt() == null
                 || record.getCreatedAt().isBefore(LocalDateTime.now(clock).minusDays(KEEP_DAYS));
     }
 
+    /**
+     * 详情投影。sourceSnapshot 供内部合成简历使用，不返回给前端；
+     * 其余字段保持报告页需要的结构。
+     */
     private Map<String, Object> toDetail(ResumeDiagnoseRecord record) {
         /*
          * sourceSnapshot 是服务端复算和合成简历所需的内部快照，
@@ -226,6 +245,7 @@ public class DiagnosisService {
         return data;
     }
 
+    /** 列表投影，避免把完整报告正文带进分页响应。 */
     private Map<String, Object> toSummary(ResumeDiagnoseRecord record) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("id", record.getId());

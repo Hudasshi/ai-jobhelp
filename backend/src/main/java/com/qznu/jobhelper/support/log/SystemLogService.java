@@ -3,7 +3,10 @@ package com.qznu.jobhelper.support.log;
 import com.qznu.jobhelper.support.log.entity.SystemLog;
 import com.qznu.jobhelper.support.log.mapper.SystemLogMapper;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
@@ -29,12 +32,30 @@ public class SystemLogService {
 
     private final SystemLogMapper systemLogMapper;
     private final Clock clock;
+    private final TransactionTemplate requiresNew;
 
-    public SystemLogService(SystemLogMapper systemLogMapper, Clock clock) {
+    public SystemLogService(SystemLogMapper systemLogMapper,
+                            PlatformTransactionManager transactionManager,
+                            Clock clock) {
         this.systemLogMapper = systemLogMapper;
         this.clock = clock;
+        this.requiresNew = new TransactionTemplate(transactionManager);
+        this.requiresNew.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
 
+    /**
+     * 使用独立事务写审计日志。
+     *
+     * <p>REQUIRES_NEW 保证主业务事务回滚时审计仍然保留；反过来，
+     * 审计写入失败也只记录应用日志，不改变主业务结果。</p>
+     *
+     * @param userId   操作用户，系统任务可为 null
+     * @param username 用户名快照
+     * @param action   冻结的九类审计动作之一
+     * @param success  是否成功
+     * @param ip       客户端 IP
+     * @param remark   脱敏后的摘要，最多 500 字
+     */
     public void write(Long userId, String username, String action,
                       boolean success, String ip, String remark) {
         try {
@@ -42,15 +63,17 @@ public class SystemLogService {
                 log.error("拒绝写入非法系统日志动作 action={}", action);
                 return;
             }
-            SystemLog item = new SystemLog();
-            item.setUserId(userId);
-            item.setUsername(username);
-            item.setAction(action);
-            item.setSuccess(success ? 1 : 0);
-            item.setIp(ip);
-            item.setRemark(limit(remark, 500));
-            item.setCreatedAt(LocalDateTime.now(clock));
-            systemLogMapper.insert(item);
+            requiresNew.executeWithoutResult(status -> {
+                SystemLog item = new SystemLog();
+                item.setUserId(userId);
+                item.setUsername(username);
+                item.setAction(action);
+                item.setSuccess(success ? 1 : 0);
+                item.setIp(ip);
+                item.setRemark(limit(remark, 500));
+                item.setCreatedAt(LocalDateTime.now(clock));
+                systemLogMapper.insert(item);
+            });
         } catch (Exception exception) {
             log.error("写系统日志失败 action={}", action, exception);
         }

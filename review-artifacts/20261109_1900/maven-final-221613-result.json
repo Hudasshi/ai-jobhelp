@@ -1,0 +1,8 @@
+{
+  "Command": "mvn.cmd test",
+  "Directory": "C:\\Users\\胡大师\\Desktop\\基于 Spring Boot 与 Vue 的 AI 求职助手\\AI求职助手系统\\backend",
+  "Started": "2026-11-09T22:16:13.2859632+08:00",
+  "Finished": "2026-11-09T22:16:30.4257376+08:00",
+  "ExitCode": 1,
+  "Log": "C:\\Users\\胡大师\\Desktop\\基于 Spring Boot 与 Vue 的 AI 求职助手\\AI求职助手系统\\review-artifacts\\20261109_1900\\maven-final-221613.log"
+}

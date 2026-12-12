@@ -1,0 +1,32 @@
+-------------------------------------------------------------------------------
+Test set: com.qznu.jobhelper.task.AiGatewayReviewTest
+-------------------------------------------------------------------------------
+Tests run: 4, Failures: 3, Errors: 0, Skipped: 0, Time elapsed: 1.146 s <<< FAILURE! -- in com.qznu.jobhelper.task.AiGatewayReviewTest
+com.qznu.jobhelper.task.AiGatewayReviewTest.retryAttemptsMustEachWriteUsageLog -- Time elapsed: 0.950 s <<< FAILURE!
+java.lang.AssertionError: 
+[FR-36: 每次外部尝试独立记账，不得少记重试] 
+Expected size: 2 but was: 1 in:
+[com.qznu.jobhelper.task.entity.AiCallLog@414749f8]
+	at com.qznu.jobhelper.task.AiGatewayReviewTest.retryAttemptsMustEachWriteUsageLog(AiGatewayReviewTest.java:127)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+com.qznu.jobhelper.task.AiGatewayReviewTest.providerTimeoutMustNotBecomeOrdinaryBusinessSuccess -- Time elapsed: 0.115 s <<< FAILURE!
+java.lang.AssertionError: 
+
+Expecting code to raise a throwable.
+	at com.qznu.jobhelper.task.AiGatewayReviewTest.providerTimeoutMustNotBecomeOrdinaryBusinessSuccess(AiGatewayReviewTest.java:112)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+
+com.qznu.jobhelper.task.AiGatewayReviewTest.persistentProviderFailureMustPropagateForBusinessRefund -- Time elapsed: 0.016 s <<< FAILURE!
+java.lang.AssertionError: 
+
+Expecting code to raise a throwable.
+	at com.qznu.jobhelper.task.AiGatewayReviewTest.persistentProviderFailureMustPropagateForBusinessRefund(AiGatewayReviewTest.java:103)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+

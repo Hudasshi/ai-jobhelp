@@ -32,12 +32,17 @@ public class DiagnosisController {
         this.diagnosisService = diagnosisService;
     }
 
+    /**
+     * 创建异步诊断任务。提交时会冻结简历条目和可选 JD，
+     * 前端应根据返回的 taskId 轮询任务状态。
+     */
     @PostMapping
     public Result<Map<String, Object>> create(
             @Valid @RequestBody CreateDiagnosisRequest request) {
         return Result.ok(diagnosisService.create(UserContext.requireUserId(), request));
     }
 
+    /** 分页查询本人诊断历史，可按 success/degraded/failed 过滤。 */
     @GetMapping("/page")
     public Result<Map<String, Object>> page(
             @RequestParam(required = false) String status,
@@ -47,11 +52,16 @@ public class DiagnosisController {
                 UserContext.requireUserId(), status, page, size));
     }
 
+    /** 查询诊断报告详情；过期、失败无正文或不属于本人时按统一错误处理。 */
     @GetMapping("/{id}")
     public Result<Map<String, Object>> get(@PathVariable Long id) {
         return Result.ok(diagnosisService.get(UserContext.requireUserId(), id));
     }
 
+    /**
+     * 采纳或取消采纳报告中的单条改写建议。
+     * 该标记直接写入报告 JSON，不影响原简历版本。
+     */
     @PutMapping("/{id}/items/{entryId}/adopt")
     public Result<Map<String, Object>> adopt(@PathVariable Long id,
                                              @PathVariable Long entryId,

@@ -1,10 +1,12 @@
 <template>
+  <!-- 模拟面试列表：展示进行中的面试，并支持从投递发起新一场面试。 -->
   <div class="page">
     <div class="page-head">
       <div><h1>模拟面试</h1><p>根据真实投递与 JD 出题，逐题作答、获得点评，再生成结构化复盘。</p></div>
       <el-button type="primary" size="large" @click="openStart()">开始一场面试</el-button>
     </div>
 
+    <!-- 固定流程提示：选投递 → 作答 → 复盘 → 归档。 -->
     <div class="interview-hero">
       <div>
         <span class="pill">面试练习闭环</span>
@@ -19,6 +21,7 @@
       </div>
     </div>
 
+    <!-- 每张卡片显示完成进度；点击进入详情继续作答。 -->
     <div class="interview-grid" v-if="records.length">
       <article v-for="record in records" :key="record.id" class="interview-card panel" @click="$router.push(`/interviews/${record.id}`)">
         <div class="card-top">
@@ -41,6 +44,7 @@
       <el-pagination v-model:current-page="page" :page-size="pageSize" :total="total" layout="prev, pager, next" @current-change="load" />
     </div>
 
+    <!-- 出题会消耗一次 AI 配额，因此开始前明确展示并让用户确认。 -->
     <el-dialog v-model="startVisible" title="开始模拟面试" width="min(540px, 94vw)">
       <div class="start-tip">系统会根据该投递关联的岗位 JD 和能力库生成题目，本次会消耗 1 次 AI 配额。</div>
       <el-form label-position="top">
@@ -76,25 +80,41 @@ const router = useRouter()
 const records = ref([])
 const deliveries = ref([])
 const total = ref(0)
+// 服务端分页；每页 9 条，和当前卡片网格匹配。
 const page = ref(1)
 const pageSize = 9
+// 开始面试弹窗与提交状态。
 const startVisible = ref(false)
 const starting = ref(false)
 const startForm = reactive({ deliveryId: null, focus: 'comprehensive' })
 
+/** 面试状态的中文展示。 */
 const interviewStatus = (status) => ({ created: '待开始', answering: '作答中', reviewed: '已复盘', archived: '已归档' }[status] || status)
 
+/** 加载当前用户的面试记录分页。 */
 async function load() {
   const data = await interviewApi.list({ page: page.value, size: pageSize })
   records.value = data.records
   total.value = data.total
 }
+/**
+ * 打开开始面试弹窗并加载可选投递。
+ *
+ * <p>优先级为：调用方传入的 deliveryId → 路由 query.deliveryId → 第一条
+ * 投递，保证从投递卡片进入时能自动选中对应岗位。</p>
+ */
 async function openStart(deliveryId) {
   const data = await deliveryApi.list()
   deliveries.value = data.records
   startForm.deliveryId = deliveryId || Number(route.query.deliveryId) || deliveries.value[0]?.id || null
   startVisible.value = true
 }
+/**
+ * 发起异步出题任务并等待结果。
+ *
+ * <p>成功后直接进入详情页；失败时展示任务的 failReason，而不是假定
+ * 题目已经生成。</p>
+ */
 async function start() {
   if (!startForm.deliveryId) return ElMessage.warning('请选择投递记录')
   starting.value = true
@@ -110,12 +130,14 @@ async function start() {
   } finally { starting.value = false }
 }
 onMounted(async () => {
+  // 先加载列表；从投递页带 query 进入时再自动打开开始弹窗。
   await load()
   if (route.query.deliveryId) openStart()
 })
 </script>
 
 <style scoped>
+/* 面试列表的英雄区、卡片网格和开始弹窗提示样式。 */
 .interview-hero { display: flex; justify-content: space-between; align-items: center; gap: 24px; background: linear-gradient(120deg, #fff, #eef3ff); border: 1px solid #dfe6fb; border-radius: 18px; padding: 25px 28px; margin-bottom: 20px; }
 .interview-hero h2 { margin: 14px 0 7px; font-size: 24px; }
 .interview-hero p { margin: 0; color: var(--muted); font-size: 12px; }

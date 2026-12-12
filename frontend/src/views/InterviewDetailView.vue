@@ -1,4 +1,5 @@
 <template>
+  <!-- 单场模拟面试：逐题作答、AI 点评、复盘生成和归档。 -->
   <div class="page interview-page" v-if="interview">
     <div class="page-head">
       <div>
@@ -15,6 +16,7 @@
     <div v-if="interview.contentExpired" class="expired-banner">本场面试正文已超过 180 天保留期并被清理。</div>
 
     <div class="interview-layout">
+      <!-- 左侧题目流：每题独立展开，已完成题可回看回答和点评。 -->
       <section class="question-column">
         <article v-for="(question, index) in interview.questions" :key="question.index" class="question-card panel" :class="{ active: activeIndex === index, answered: answerOf(index) }">
           <button class="question-head" @click="selectQuestion(index)">
@@ -42,6 +44,7 @@
         <div v-if="!interview.questions?.length" class="panel empty">题目尚未生成完成，请稍后刷新。</div>
       </section>
 
+      <!-- 右侧固定展示进度、状态和复盘正文。 -->
       <aside class="side">
         <div class="panel panel-pad progress-panel">
           <span class="pill">本场进度</span>
@@ -66,27 +69,36 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { interviewApi } from '../api'
 
 const route = useRoute()
+const router = useRouter()
 const interview = ref(null)
+// 当前展开的题目下标，默认由后端 progressIndex 决定。
 const activeIndex = ref(0)
+// 当前题输入框草稿；切题时必须从该题的已保存回答重新填充。
 const draft = ref('')
+// 提交答案、生成复盘和归档分别使用独立状态。
 const submitting = ref(false)
 const reviewing = ref(false)
 const showReview = ref(true)
 
+/** 面试状态中文展示。 */
 const interviewStatus = computed(() => ({ created: '待开始', answering: '作答中', reviewed: '已复盘', archived: '已归档' }[interview.value?.status] || interview.value?.status))
+/** 已复盘或已归档的面试只读，禁止继续提交。 */
 const readOnly = computed(() => interview.value?.archived || interview.value?.status === 'reviewed')
+/** 完成题目数占总题数的百分比。 */
 const progressPercent = computed(() => {
   const total = interview.value?.questions?.length || 0
   return total ? Math.round(interview.value.progressIndex / total * 100) : 0
 })
+/** 按题号查找已保存的回答。 */
 function answerOf(index) {
   return interview.value?.answers?.find((item) => item.index === index)
 }
+/** 面试题分类中文展示。 */
 function categoryLabel(category) {
   return { technical_deep_dive: '技术深挖', fundamentals: '基础知识', behavioral: '行为面试' }[category] || category
 }
@@ -98,11 +110,18 @@ function selectQuestion(index) {
   activeIndex.value = index
   draft.value = answerOf(index)?.answer || ''
 }
+/** 加载面试详情，并把当前题定位到后端记录的进度位置。 */
 async function load() {
   interview.value = await interviewApi.get(route.params.id)
   activeIndex.value = Math.min(interview.value.progressIndex, Math.max(0, (interview.value.questions?.length || 1) - 1))
   draft.value = answerOf(activeIndex.value)?.answer || ''
 }
+/**
+ * 提交当前题答案并获取 AI 点评。
+ *
+ * <p>每次提交生成新的 UUID 作为幂等键；网络重试应复用同一 requestId，
+ * 否则后端会把它当作新的点评请求再次扣配额。</p>
+ */
 async function submitAnswer(index) {
   if (readOnly.value) return ElMessage.warning('本场面试已复盘或归档，不能继续作答')
   submitting.value = true
@@ -117,6 +136,7 @@ async function submitAnswer(index) {
     selectQuestion(Math.min(result.progressIndex, interview.value.questions.length - 1))
   } finally { submitting.value = false }
 }
+/** 在完成所有题目后生成结构化复盘。 */
 async function generateReview() {
   reviewing.value = true
   try {
@@ -125,16 +145,23 @@ async function generateReview() {
     await load()
   } finally { reviewing.value = false }
 }
+/** 归档面试，归档后整场记录变为只读。 */
 async function archive() {
-  await ElMessageBox.confirm('归档后本场面试将变为只读，确定继续吗？', '归档面试', { type: 'warning' })
+  const total = interview.value.questions?.length || 0
+  const remaining = Math.max(total - (interview.value.progressIndex || 0), 0)
+  const message = remaining > 0
+    ? `还有 ${remaining} 题未完成，归档后将无法继续。归档后本场面试将变为只读，确定继续吗？`
+    : '所有题目均已作答，归档后本场面试将变为只读，确定继续吗？'
+  await ElMessageBox.confirm(message, '归档面试', { type: 'warning' })
   await interviewApi.archive(interview.value.id)
   ElMessage.success('已归档')
-  await load()
+  await router.push('/deliveries')
 }
 onMounted(load)
 </script>
 
 <style scoped>
+/* 题目流、回答点评卡片与右侧进度栏样式。 */
 .back-link { border: 0; background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; padding: 0; margin-bottom: 10px; }
 .head-actions { display: flex; gap: 8px; }
 .interview-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }

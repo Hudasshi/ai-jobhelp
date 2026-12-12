@@ -3,6 +3,7 @@ package com.qznu.jobhelper.interview.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.qznu.jobhelper.ability.entity.AbilityEntry;
 import com.qznu.jobhelper.ability.mapper.AbilityEntryMapper;
+import com.qznu.jobhelper.common.concurrent.UserOperationCoordinator;
 import com.qznu.jobhelper.common.exception.BizException;
 import com.qznu.jobhelper.common.exception.ForbiddenException;
 import com.qznu.jobhelper.common.util.JsonUtils;
@@ -16,6 +17,7 @@ import com.qznu.jobhelper.interview.entity.MockInterviewRecord;
 import com.qznu.jobhelper.interview.mapper.MockInterviewRecordMapper;
 import com.qznu.jobhelper.support.quota.QuotaService;
 import com.qznu.jobhelper.task.AiGateway;
+import com.qznu.jobhelper.task.AiJsonParser;
 import com.qznu.jobhelper.task.TaskService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,14 +27,12 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Optional;
 
 /**
  * 模拟面试服务。
@@ -45,7 +45,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class InterviewService {
 
     private static final int KEEP_DAYS = 180;
-    private static final Map<Long, Object> INTERVIEW_LOCKS = new ConcurrentHashMap<>();
 
     private final MockInterviewRecordMapper interviewMapper;
     private final DeliveryRecordMapper deliveryMapper;
@@ -54,9 +53,17 @@ public class InterviewService {
     private final TaskService taskService;
     private final QuotaService quotaService;
     private final AiGateway aiGateway;
+    private final AiJsonParser aiJsonParser;
+    private final UserOperationCoordinator coordinator;
     private final JsonUtils jsonUtils;
     private final Clock clock;
 
+    /**
+     * 模拟面试服务。
+     *
+     * <p>出题和单题点评都可能调用模型，因此依赖任务、配额和用户级协调锁；
+     * 这些边界保证重复点击或网络重试不会重复扣费。</p>
+     */
     public InterviewService(MockInterviewRecordMapper interviewMapper,
                             DeliveryRecordMapper deliveryMapper,
                             JobTargetMapper jobTargetMapper,
@@ -64,6 +71,8 @@ public class InterviewService {
                             TaskService taskService,
                             QuotaService quotaService,
                             AiGateway aiGateway,
+                            AiJsonParser aiJsonParser,
+                            UserOperationCoordinator coordinator,
                             JsonUtils jsonUtils,
                             Clock clock) {
         this.interviewMapper = interviewMapper;
@@ -73,6 +82,8 @@ public class InterviewService {
         this.taskService = taskService;
         this.quotaService = quotaService;
         this.aiGateway = aiGateway;
+        this.aiJsonParser = aiJsonParser;
+        this.coordinator = coordinator;
         this.jsonUtils = jsonUtils;
         this.clock = clock;
     }
@@ -92,11 +103,19 @@ public class InterviewService {
         if (target == null) {
             throw BizException.notFound("岗位目标不存在");
         }
-        long abilityCount = abilityMapper.selectCount(new LambdaQueryWrapper<AbilityEntry>()
-                .eq(AbilityEntry::getUserId, userId)
-                .eq(AbilityEntry::getStatus, "confirmed")
-                .eq(AbilityEntry::getEnabled, 1));
-        if (abilityCount == 0) {
+        /*
+         * 出题不能只把“能力条数”交给模型。把已确认且启用的条目正文一起冻结进
+         * 任务快照，Worker 才能在用户随后修改能力库时仍然基于同一份事实出题。
+         */
+        List<AbilityEntry> abilityEntries = abilityMapper.selectList(
+                new LambdaQueryWrapper<AbilityEntry>()
+                        .eq(AbilityEntry::getUserId, userId)
+                        .eq(AbilityEntry::getStatus, "confirmed")
+                        .eq(AbilityEntry::getEnabled, 1)
+                        .orderByAsc(AbilityEntry::getSortNo)
+                        .orderByAsc(AbilityEntry::getId)
+                        .last("LIMIT 30"));
+        if (abilityEntries.isEmpty()) {
             throw BizException.business("请先在能力库中确认至少一条经历");
         }
 
@@ -109,11 +128,24 @@ public class InterviewService {
         snapshot.put("position", target.getPosition());
         snapshot.put("jd", target.getJdRaw() == null ? "" : target.getJdRaw());
         snapshot.put("focus", focus);
-        snapshot.put("abilityCount", abilityCount);
+        snapshot.put("abilityCount", abilityEntries.size());
+        snapshot.put("abilities", abilityEntries.stream()
+                .map(entry -> {
+                    Map<String, Object> item = new LinkedHashMap<>();
+                    item.put("entryId", entry.getId());
+                    item.put("entryType", entry.getEntryType());
+                    item.put("title", entry.getTitle());
+                    item.put("detail", jsonUtils.readMap(entry.getDetailJson()));
+                    return item;
+                })
+                .toList());
         Long taskId = taskService.submit(userId, "interview_gen", delivery.getId(), snapshot);
         return Map.of("taskId", taskId);
     }
 
+    /**
+     * 查询面试详情，并把题目、答案、点评按 index 合并成前端可直接渲染的结构。
+     */
     public Map<String, Object> get(Long userId, Long id) {
         MockInterviewRecord record = requireOwned(userId, id);
         List<Map<String, Object>> questions = normalizeQuestions(
@@ -142,6 +174,7 @@ public class InterviewService {
         return data;
     }
 
+    /** 分页查询面试摘要，按创建时间倒序。 */
     public Map<String, Object> list(Long userId, long page, long size) {
         LambdaQueryWrapper<MockInterviewRecord> query =
                 new LambdaQueryWrapper<MockInterviewRecord>()
@@ -162,14 +195,15 @@ public class InterviewService {
     }
 
     /**
-     * 提交答案并生成点评。加锁只覆盖单场面试的同步处理，保证同一面试不会因双击
-     * 同时推进进度；不同面试之间仍然可以并行。
+     * 提交答案并生成点评。
+     *
+     * <p>这里使用用户级协调锁，而不是只按面试 id 建锁。注销、异步任务结算和
+     * 同步点评都要经过同一把用户锁，才能避免“点评刚扣费、账号已被注销”这种
+     * 跨业务竞态。锁覆盖整个同步点评过程，代价是同一用户的多场面试暂时串行，
+     * 但本项目是单用户工作台场景，正确性优先于这一点吞吐。</p>
      */
     public Map<String, Object> answer(Long userId, Long id, InterviewAnswerRequest request) {
-        Object lock = INTERVIEW_LOCKS.computeIfAbsent(id, ignored -> new Object());
-        synchronized (lock) {
-            return answerLocked(userId, id, request);
-        }
+        return coordinator.withLock(userId, () -> answerLocked(userId, id, request));
     }
 
     private Map<String, Object> answerLocked(Long userId, Long id,
@@ -215,17 +249,22 @@ public class InterviewService {
         startedLog.put("startedAt", LocalDateTime.now(clock));
         logs.add(startedLog);
 
-        quotaService.deduct(userId, operationId);
-        String aiText;
+        quotaService.deduct(userId, operationId, "interview_feedback");
+        logs.add(startedLog);
+        AiGateway.AiResponse response;
         try {
             Map<String, Object> question = questions.get(request.index());
-            aiText = aiGateway.chat(userId, "interview_feedback",
-                    "请点评这道面试题的回答。题目：" + question.get("question")
+            response = aiGateway.chat(userId, "interview_feedback",
+                    "你是面试教练。只输出 JSON 对象，格式为："
+                            + "{\"good\":\"回答优点\",\"bad\":\"需要改进的地方\","
+                            + "\"sample\":\"一段可直接复用的示范回答\"}。"
+                            + "不要输出解释或 Markdown 代码块以外的内容。"
+                            + "\n题目：" + question.get("question")
                             + "\n分类：" + question.get("category")
-                            + "\n回答：" + request.answer(),
-                    operationId).text();
+                            + "\n候选人回答：" + request.answer(),
+                    operationId);
         } catch (RuntimeException exception) {
-            quotaService.refund(userId);
+            quotaService.refund(userId, operationId, "interview_feedback");
             startedLog.put("failedAt", LocalDateTime.now(clock));
             startedLog.put("failCode", "ai_failed");
             record.setRequestLogJson(jsonUtils.write(logs));
@@ -233,7 +272,7 @@ public class InterviewService {
             throw BizException.business("点评失败，配额已退还");
         }
 
-        Map<String, Object> feedback = buildFeedback(request.answer(), aiText);
+        Map<String, Object> feedback = buildFeedback(request.answer(), response);
         int nextProgress = request.index() == progress ? progress + 1 : progress;
         List<Map<String, Object>> answers = upsertByIndex(
                 jsonUtils.readList(record.getAnswersJson()), request.index(), request.answer());
@@ -276,6 +315,7 @@ public class InterviewService {
         return Map.of("reviewText", reviewText);
     }
 
+    /** 归档面试；归档后记录变为只读。 */
     public void archive(Long userId, Long id) {
         MockInterviewRecord record = requireOwned(userId, id);
         if (Integer.valueOf(1).equals(record.getArchived())) {
@@ -289,6 +329,7 @@ public class InterviewService {
         interviewMapper.updateById(record);
     }
 
+    /** 面试记录统一归属校验：不存在返回 404，不属于本人返回 403。 */
     private MockInterviewRecord requireOwned(Long userId, Long id) {
         MockInterviewRecord record = interviewMapper.selectById(id);
         if (record == null) {
@@ -325,6 +366,7 @@ public class InterviewService {
 
     private List<Map<String, Object>> joinAnswers(List<Map<String, Object>> answers,
                                                   List<Map<String, Object>> feedbacks) {
+        // 以题目 index 为键合并答案与点评，避免数组顺序变化导致错位。
         Map<Integer, Map<String, Object>> feedbackByIndex = new LinkedHashMap<>();
         for (Map<String, Object> feedback : feedbacks) {
             feedbackByIndex.put(indexOf(feedback), feedback);
@@ -360,10 +402,27 @@ public class InterviewService {
     }
 
     /**
-     * 本地点评规则让无 API Key 的课堂环境也有稳定演示结果，同时真实 AI 返回的
-     * 建议会作为示范答案的一部分保留，做到可降级而不改变接口形状。
+     * 优先使用模型返回的结构化点评；模型不可用、返回非 JSON 或字段不完整时，
+     * 回退到本地点评规则。这里不接受“模型原文直接当 sample”，因为前端契约要求
+     * good/bad/sample 三个字段，裸文本会破坏页面渲染。
      */
-    private Map<String, Object> buildFeedback(String answer, String aiText) {
+    private Map<String, Object> buildFeedback(String answer, AiGateway.AiResponse response) {
+        if (response != null && !response.degraded()) {
+            Optional<Map<String, Object>> parsed = aiJsonParser.readObject(response.text());
+            if (parsed.isPresent()) {
+                String good = cleanText(parsed.get().get("good"), 1000);
+                String bad = cleanText(parsed.get().get("bad"), 1000);
+                String sample = cleanText(parsed.get().get("sample"), 4000);
+                if (!good.isBlank() && !bad.isBlank() && !sample.isBlank()) {
+                    Map<String, Object> feedback = new LinkedHashMap<>();
+                    feedback.put("good", good);
+                    feedback.put("bad", bad);
+                    feedback.put("sample", sample);
+                    return feedback;
+                }
+            }
+        }
+
         int length = answer == null ? 0 : answer.trim().length();
         boolean quantified = answer != null && answer.matches(".*\\d+.*");
         String good = length >= 60
@@ -379,14 +438,20 @@ public class InterviewService {
         } else {
             bad = "可以进一步说明方案取舍和边界条件，体现系统性思考。";
         }
-        String sample = aiText == null || aiText.isBlank()
-                ? "建议按“背景—目标—方案—取舍—结果”组织答案，并补充关键指标。"
-                : aiText;
+        String sample = "建议按“背景—目标—方案—取舍—结果”组织答案，并补充关键指标。";
         Map<String, Object> feedback = new LinkedHashMap<>();
         feedback.put("good", good);
         feedback.put("bad", bad);
         feedback.put("sample", sample);
         return feedback;
+    }
+
+    private String cleanText(Object value, int maxLength) {
+        if (value == null) {
+            return "";
+        }
+        String text = String.valueOf(value).trim();
+        return text.length() <= maxLength ? text : text.substring(0, maxLength);
     }
 
     private Map<String, Object> defaultFeedback() {

@@ -23,7 +23,8 @@ public class JwtInterceptor implements HandlerInterceptor {
     private static final Set<String> ANONYMOUS_KEYS = Set.of(
             "POST /api/auth/register",
             "POST /api/auth/login",
-            "GET /ping"
+            "GET /ping",
+            "GET /api/ping"
     );
 
     private final JwtUtil jwtUtil;
@@ -34,6 +35,10 @@ public class JwtInterceptor implements HandlerInterceptor {
         this.userMapper = userMapper;
     }
 
+    /**
+     * 请求进入控制器前完成四步校验：
+     * 白名单放行、提取 Bearer Token、解析签名与有效期、回查数据库账号状态。
+     */
     @Override
     public boolean preHandle(HttpServletRequest request,
                              HttpServletResponse response,
@@ -68,6 +73,9 @@ public class JwtInterceptor implements HandlerInterceptor {
         return true;
     }
 
+    /**
+     * 请求结束后清理 ThreadLocal。UserContextFilter 还会在外层 finally 再兜底一次。
+     */
     @Override
     public void afterCompletion(HttpServletRequest request,
                                 HttpServletResponse response,

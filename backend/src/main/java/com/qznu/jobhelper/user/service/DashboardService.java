@@ -39,6 +39,7 @@ public class DashboardService {
     private final QuotaService quotaService;
     private final Clock clock;
 
+    /** 聚合用户、能力库、投递、面试和 AI 任务等模块的只读查询服务。 */
     public DashboardService(UserMapper userMapper,
                             AbilityEntryMapper abilityMapper,
                             UserResumeMapper resumeMapper,
@@ -57,6 +58,12 @@ public class DashboardService {
         this.clock = clock;
     }
 
+    /**
+     * 工作台首页聚合数据。
+     *
+     * <p>一次请求返回用户信息、能力统计、投递阶段、待办、配额和最近任务，
+     * 避免前端首屏串行发起多个请求。</p>
+     */
     public Map<String, Object> summary(Long userId) {
         User user = userMapper.selectById(userId);
         if (user == null) {
@@ -105,6 +112,9 @@ public class DashboardService {
         return data;
     }
 
+    /**
+     * 最近完成的通知列表，只返回本人任务，limit 由 Controller 限制在 1~5。
+     */
     public List<Map<String, Object>> notices(Long userId, int limit) {
         List<Map<String, Object>> result = new ArrayList<>();
         for (AiTask task : taskMapper.selectRecentNotices(userId, limit)) {

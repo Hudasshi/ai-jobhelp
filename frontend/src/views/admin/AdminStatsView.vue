@@ -1,4 +1,5 @@
 <template>
+  <!-- 管理端数据总览：关键指标、AI 调用趋势和投递六态分布。 -->
   <div class="page">
     <div class="page-head">
       <div><h1>数据总览</h1><p>平台用户、诊断、投递与 AI 调用的实时聚合视图。</p></div>
@@ -8,6 +9,7 @@
       </el-radio-group>
     </div>
 
+    <!-- 第一屏只展示可快速判断平台健康度的四个指标。 -->
     <div class="grid grid-4 admin-stats">
       <div class="panel stat-box">
         <div class="stat-head"><span>用户总数</span><b>用</b></div>
@@ -32,6 +34,7 @@
     </div>
 
     <div class="grid admin-main">
+      <!-- 趋势图使用普通 DOM 柱状条，避免为课程项目引入额外图表依赖。 -->
       <section class="panel panel-pad trend-card">
         <div class="section-title"><div><h2>AI 调用趋势</h2><p>近 {{ days }} 个自然日按日聚合</p></div><span>总计 {{ trendTotal }} 次</span></div>
         <div class="chart">
@@ -43,6 +46,7 @@
         </div>
       </section>
 
+      <!-- 投递分布以全平台有效记录为分母展示六态占比。 -->
       <section class="panel panel-pad distribution-card">
         <div class="section-title"><div><h2>投递分布</h2><p>全平台有效投递六态</p></div></div>
         <div class="distribution-list">
@@ -54,6 +58,7 @@
       </section>
     </div>
 
+    <!-- 快捷入口只跳转管理端页面，不包含求职工作台。 -->
     <div class="grid grid-3 quick-links">
       <router-link to="/admin/users" class="panel quick-card"><span>用户运营</span><strong>用户与配额管理</strong><b>→</b></router-link>
       <router-link to="/admin/ai-logs" class="panel quick-card"><span>AI 治理</span><strong>查看调用元数据</strong><b>→</b></router-link>
@@ -68,22 +73,31 @@ import { adminApi } from '../../api'
 
 const days = ref(7)
 const stats = ref({})
+/** 把后端投递状态计数转换为带中文标签和颜色的展示数组。 */
 const distribution = computed(() => {
   const labels = { pending: '待投递', applied: '已投递', exam: '笔试', interview: '面试', offer: 'Offer', rejected: '已结束' }
   const colors = { pending: '#a4adc4', applied: '#3157d5', exam: '#e59024', interview: '#8d62d6', offer: '#12a67a', rejected: '#bcc2d1' }
   return Object.entries(stats.value.deliveryStatusDistribution || {}).map(([key, value]) => ({ key, value, label: labels[key], color: colors[key] }))
 })
+/** 当前时间窗口内 AI 调用总数。 */
 const trendTotal = computed(() => (stats.value.aiCallTrend || []).reduce((sum, item) => sum + item.count, 0))
+/** AI 成功率格式化为一位小数；没有样本时显示“暂无数据”。 */
 const rateText = computed(() => stats.value.aiSuccessRate == null ? '暂无数据' : `${(stats.value.aiSuccessRate * 100).toFixed(1)}%`)
+/** 柱状图最大高度参考值，至少为 1，避免除零。 */
 const maxCount = computed(() => Math.max(1, ...(stats.value.aiCallTrend || []).map((item) => item.count)))
+/** 投递分布最大计数，至少为 1，避免除零。 */
 const maxDistribution = computed(() => Math.max(1, ...Object.values(stats.value.deliveryStatusDistribution || {})))
+/** 将调用次数转换为柱高百分比，低值保留 4% 以可见。 */
 const barHeight = (count) => `${Math.max(4, count / maxCount.value * 100)}%`
+/** 将分布值转换为横向条宽百分比，低值保留 2% 以可见。 */
 const distPercent = (value) => `${Math.max(2, value / maxDistribution.value * 100)}%`
+/** 按 7 天或 30 天窗口重新拉取管理端聚合数据。 */
 async function load() { stats.value = await adminApi.stats(days.value) }
 onMounted(load)
 </script>
 
 <style scoped>
+/* 管理端统计卡、趋势柱和分布条样式。 */
 .admin-stats { margin-bottom: 18px; }
 .stat-box { padding: 20px; }
 .stat-head { display: flex; justify-content: space-between; color: var(--muted); font-size: 11px; }

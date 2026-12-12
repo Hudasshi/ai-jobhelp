@@ -13,7 +13,7 @@
 | 层次 | 技术 |
 |---|---|
 | 后端 | Java 21、Spring Boot 3.5.9、MyBatis-Plus 3.5.17 |
-| AI | LangChain4j 1.23.0、OpenAI 兼容接口、本地 Mock 降级 |
+| AI | LangChain4j 1.23.0、OpenAI 兼容接口、本地演示模式、失败重试与退款 |
 | 数据库 | MySQL 5.7.16+ |
 | 缓存/配额 | Redis |
 | 认证 | JWT、BCrypt |
@@ -42,7 +42,8 @@ AI求职助手系统/
 │  ├─ 01-create-database.sql
 │  ├─ 02-create-tables.sql
 │  ├─ 03-init-data.sql
-│  └─ 04-cleanup.sql
+│  ├─ 04-cleanup.sql
+│  └─ 05-repair-data.sql       历史注销残留与演示配额修复
 └─ README.md
 ```
 
@@ -78,6 +79,11 @@ AI求职助手系统/
 
 `04-cleanup.sql` 是数据清理和过期内容维护脚本，不是首次初始化必需步骤。
 
+如果开发库曾经执行过账号注销，或 `quota.daily.default` 仍是旧种子值，
+再执行一次 `sql/05-repair-data.sql`。该脚本可重复执行，只清理
+`deleted=1` 用户的业务数据、把默认配额校正为 `50`，不会删除
+`user`、`system_log` 或仍有退款依据的任务。
+
 ### 3.3 启动 Redis
 
 确保 Redis 监听 `127.0.0.1:6379`。Windows 服务方式可执行：
@@ -86,8 +92,9 @@ AI求职助手系统/
 Start-Service Redis
 ```
 
-项目在 Redis 临时不可用时会使用单进程内存计数完成课堂演示，
-但正式运行和多实例部署必须保持 Redis 可用。
+配额采用 fail-closed 策略：Redis 临时不可用时系统会拒绝新的 AI 操作，
+并提示“AI 服务暂时不可用”，不会在进程内另建一套会丢失的计数。
+正式运行和多实例部署必须保持 Redis 可用。
 
 ---
 
@@ -174,8 +181,15 @@ npm.cmd run build
 | `AI_MODEL` | `deepseek-chat` | 模型名 |
 | `AI_TIMEOUT_MS` | `60000` | 单次调用超时 |
 | `AI_MOCK_MODE` | `auto` | `auto`：有 Key 调真实模型，无 Key 用本地 Mock |
+| `APP_MAINTENANCE_ENABLED` | `true` | 是否启用超时、退款补偿和清理作业 |
+| `APP_MAINTENANCE_TIMEOUT_MS` | `60000` | 超时任务扫描间隔 |
+| `APP_MAINTENANCE_REFUND_MS` | `60000` | 失败任务退款补偿间隔 |
+| `APP_MAINTENANCE_DAILY_CRON` | `0 0 3 * * ?` | 每日文件/日志清理时间 |
 
 课堂演示建议保持 `AI_MOCK_MODE=auto` 且不配置 Key，所有 AI 流程仍可完整走通。
+此时登录后右上角会显示“本地演示模式”，AI 日志会标记 `degraded=1`，
+不会把本地规则结果伪装成真实模型输出。配置 Key 后显示“真实模型”；
+每次真实外部尝试都会单独记录 AI 日志，管理员可以看到成功、简化降级或失败状态。
 
 接入真实模型时，在 IDEA 中设置：
 
@@ -186,7 +200,11 @@ AI_MODEL=deepseek-chat
 AI_MOCK_MODE=auto
 ```
 
-AI 调用失败会自动降级到本地演示结果，避免外部网络中断整个业务流程。
+真实模型调用失败不会自动伪装成本地普通成功。系统按“初次 + 配置重试次数 +
+一次固定简化 Prompt”执行；简化 Prompt 成功会明确标记为降级，全部尝试失败时
+异步任务进入 FAIL 并按原凭证退款。真实模型返回的简历、诊断、JD 和面试数据
+必须通过结构化 JSON 和字段校验；普通成功路径不接受非法 JSON，
+不符合契约时按场景明确降级或失败，不会把任意文本直接写入数据库。
 
 ---
 
@@ -235,7 +253,21 @@ AI 调用失败会自动降级到本地演示结果，避免外部网络中断�
 - 所有用户数据归属都从 JWT 上下文推导，客户端不能通过 `userId` 越权。
 - 业务失败统一返回 HTTP 200 + `code`；401/403/500 使用真实 HTTP 状态。
 - 每日默认 AI 配额为 `50`，管理员可对单个用户覆盖。
+- 管理员调整每日上限只修改上限，不清空用户当天已用次数；若上限低于已用次数，
+  当日剩余为 0，但“已用 / 上限”仍展示真实累计值。
+- 每次扣配额都带 `operationId`：异步任务使用 `taskId`，逐题点评使用
+  `requestId`，JD 解析使用 UUID。相同操作重放只返回原扣费凭证，不重复扣费；
+  凭证记录原日期、原代次，跨午夜后仍按原凭证退款，不影响新一天计数。
+- Redis 扣费不可确认时 fail-closed，拒绝 AI 操作；扣费成功后的业务失败会按原
+  `operationId` 退款，退款暂时不可用时由补偿作业继续处理。
 - 上传解析、简历生成、诊断、面试出题走异步任务，前端轮询任务状态。
+- 异步任务先提交数据库事务，再派发执行线程；外层事务回滚会退款。
+- 注销时用户行保留逻辑删除标记，`ability_entry`、`user_resume`、
+  `job_target`、`delivery_record`、`mock_interview_record` 和 `ai_task`
+  物理删除；上传文件在事务提交后清理；诊断元数据脱敏保留，`system_log`
+  保留审计记录。注销运行中任务会先按原凭证退款。
+- 维护作业会扫描超时任务、重试失败退款、清理过期/孤儿文件和过期日志。
+  管理端展示的 AI 超时、熔断、文件保留天数等配置均对应该作业的真实行为。
 - 投递六态固定为：
 
 ```text
@@ -263,6 +295,17 @@ offer/rejected: 仅同值 no-op
 ```text
 npm.cmd run build
 ```
+
+### 10.1.1 后端测试
+
+在 `backend` 目录执行：
+
+```text
+mvn.cmd test
+```
+
+测试覆盖异步任务提交后派发、注销事务边界、配额幂等与代次、配置批量校验、
+AI JSON 解析、控制器契约和数据库映射。
 
 ### 10.2 浏览器全路由冒烟
 
@@ -311,7 +354,7 @@ node backend\scripts\http-integration.mjs
 
 ### 11.2 Redis 未启动
 
-业务仍可借助内存配额降级运行，但建议启动 Redis。检查：
+Redis 未启动时，AI 操作会被安全拒绝，不会使用内存计数放行；请先启动 Redis。检查：
 
 ```text
 D:\Redis\redis-cli.exe ping

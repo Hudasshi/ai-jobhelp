@@ -1,4 +1,5 @@
 <template>
+  <!-- AI 简历诊断：创建诊断、历史列表和右侧报告抽屉。 -->
   <div class="page">
     <div class="page-head">
       <div><h1>AI 简历诊断</h1><p>对照目标 JD，从技能、项目、教育和表达四个维度找出最值得改的地方。</p></div>
@@ -6,6 +7,7 @@
     </div>
 
     <div class="diagnosis-layout">
+      <!-- 左侧创建区按“选择简历 → 关联投递 → 粘贴 JD”三步组织。 -->
       <section class="panel panel-pad create-panel">
         <div class="panel-title"><span class="step">01</span><div><h2>选择要诊断的简历</h2><p>提交时会冻结当前版本内容</p></div></div>
         <el-select v-model="form.resumeId" placeholder="选择简历版本" size="large" class="full">
@@ -26,6 +28,7 @@
         </div>
       </section>
 
+      <!-- 右侧历史区只展示报告元数据，正文按需在抽屉中加载。 -->
       <section class="history">
         <div class="history-head">
           <div><h2>诊断历史</h2><p>报告正文保留 180 天</p></div>
@@ -50,6 +53,7 @@
       </section>
     </div>
 
+    <!-- 报告抽屉：评分、四维明细、逐条建议和采纳状态。 -->
     <el-drawer v-model="drawerVisible" size="min(900px, 96vw)" :with-header="false" destroy-on-close>
       <div v-if="reportLoading" class="report-loading"><el-skeleton :rows="8" animated /></div>
       <div v-else-if="report" class="report-page">
@@ -115,21 +119,32 @@ const resumes = ref([])
 const deliveries = ref([])
 const records = ref([])
 const total = ref(0)
+// 历史报告使用服务端分页，每页 6 条。
 const page = ref(1)
 const pageSize = 6
 const statusFilter = ref('')
+// 创建、报告加载和保存版本三个独立 loading，避免互相影响按钮状态。
 const submitting = ref(false)
 const drawerVisible = ref(false)
 const reportLoading = ref(false)
 const report = ref(null)
 const savingResume = ref(false)
 const form = reactive({ resumeId: null, deliveryId: null, jd: '' })
+/** 当前报告已采纳的建议数量，决定“保存简历版本”按钮是否可用。 */
 const adoptedCount = computed(() => (report.value?.report?.items || []).filter((item) => item.adopted).length)
 
+/** 诊断状态的中文展示。 */
 const statusText = (status) => ({ success: '成功', degraded: '降级完成', failed: '失败' }[status] || status)
+/** 按分数返回配色类名，仅用于历史列表的小分数块。 */
 const scoreClass = (score) => score >= 80 ? 'good' : score >= 65 ? 'mid' : 'low'
+/** 四维评分的固定配色。 */
 const dimColor = (key) => ({ skill: '#3157d5', project: '#12a67a', education: '#e59024', expression: '#8d62d6' }[key] || '#3157d5')
 
+/**
+ * 加载简历和投递下拉选项。
+ *
+ * <p>只有 ready 状态的简历才能诊断；默认选中第一份，减少空白表单。</p>
+ */
 async function loadOptions() {
   const [resumeData, deliveryData] = await Promise.all([
     resumeApi.list({ page: 1, size: 100 }),
@@ -139,11 +154,18 @@ async function loadOptions() {
   deliveries.value = deliveryData.records
   if (!form.resumeId && resumes.value.length) form.resumeId = resumes.value[0].id
 }
+/** 按状态筛选加载诊断历史分页。 */
 async function loadPage() {
   const data = await diagnosisApi.page({ status: statusFilter.value || undefined, page: page.value, size: pageSize })
   records.value = data.records
   total.value = data.total
 }
+/**
+ * 发起一次异步诊断并等待任务终态。
+ *
+ * <p>成功后刷新历史并自动打开新报告；失败时展示后端 failReason，
+ * 不把未完成的任务误当成功报告。</p>
+ */
 async function submit() {
   if (!form.resumeId) return ElMessage.warning('请选择简历版本')
   if (form.jd.trim().length < 50) return ElMessage.warning('JD 至少需要 50 字')
@@ -159,12 +181,18 @@ async function submit() {
     if (error.message) ElMessage.error(error.message)
   } finally { submitting.value = false }
 }
+/** 打开报告抽屉并按需请求报告正文，避免历史列表一次加载大 JSON。 */
 async function openReport(id) {
   drawerVisible.value = true
   reportLoading.value = true
   try { report.value = await diagnosisApi.get(id) }
   finally { reportLoading.value = false }
 }
+/**
+ * 采纳/取消采纳一条改写建议。
+ *
+ * <p>采用乐观更新；接口失败时反转 switch，保证界面与数据库最终一致。</p>
+ */
 async function toggleAdopt(item, value) {
   try {
     await diagnosisApi.adopt(report.value.id, item.entryId, value)
@@ -173,6 +201,12 @@ async function toggleAdopt(item, value) {
     item.adopted = !value
   }
 }
+/**
+ * 将当前报告中已采纳的建议固化为一个新简历版本。
+ *
+ * <p>版本名称由用户确认，来源类型固定为 diagnose；报告正文不会直接
+ * 改写原简历快照。</p>
+ */
 async function saveAsResume() {
   try {
     const { value: name } = await ElMessageBox.prompt('请输入新版本名称', '保存诊断版本', {
@@ -193,6 +227,7 @@ async function saveAsResume() {
 }
 
 onMounted(async () => {
+  // 先从工作台通知或详情链接读取 reportId，再并行加载下拉选项和历史列表。
   await Promise.all([loadOptions(), loadPage()])
   const reportId = Number(route.query.reportId)
   if (reportId) openReport(reportId)
@@ -204,6 +239,7 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* 诊断页两栏布局、报告抽屉与建议卡片样式。 */
 .quota-note { padding: 9px 13px; border-radius: 10px; background: var(--brand-soft); color: var(--brand); font-size: 11px; }
 .diagnosis-layout { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(350px, .7fr); gap: 20px; align-items: start; }
 .create-panel { padding: 26px; }

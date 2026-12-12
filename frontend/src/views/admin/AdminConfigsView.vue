@@ -1,4 +1,5 @@
 <template>
+  <!-- 管理端系统配置：13 个白名单参数按业务域分组编辑和整批保存。 -->
   <div class="page">
     <div class="page-head">
       <div>
@@ -14,6 +15,7 @@
       </div>
     </div>
 
+    <!-- 配置按业务分组展示，保存按钮始终提交全部有变更的项。 -->
     <div v-if="!loading && !items.length" class="panel empty">暂无可读取的系统配置。</div>
 
     <section v-for="group in groupedItems" :key="group.title" class="config-section">
@@ -61,8 +63,10 @@ import { adminApi } from '../../api'
 const items = ref([])
 const loading = ref(false)
 const saving = ref(false)
+// 保存成功或重新加载后用于计算 dirtyCount 的原始值快照。
 const originalValues = ref({})
 
+/** 配置键到业务名称的映射；新增白名单配置时需要同步维护。 */
 const labels = {
   'quota.daily.default': '每日默认配额',
   'ai.model': 'AI 模型标识',
@@ -79,6 +83,7 @@ const labels = {
   'log.ai.keep-days': 'AI 日志保留天数'
 }
 
+/** 管理端字段分组，顺序和说明只影响展示，不改变后端校验。 */
 const groups = [
   {
     title: '配额与数据保留',
@@ -106,6 +111,7 @@ const groups = [
   }
 ]
 
+/** 将扁平的配置数组按 groups 映射为页面需要的分组结构。 */
 const groupedItems = computed(() => groups.map((group) => ({
   ...group,
   items: group.keys
@@ -113,13 +119,17 @@ const groupedItems = computed(() => groups.map((group) => ({
     .filter(Boolean)
 })))
 
+/** 当前有多少项与上次加载值不同；为 0 时禁用保存按钮。 */
 const dirtyCount = computed(() => items.value.filter(
   (item) => item.configValue !== originalValues.value[item.configKey]
 ).length)
 
+/** 配置键的展示名称。 */
 const labelOf = (key) => labels[key] || key
+/** 配置值类型的中文标签。 */
 const typeLabel = (type) => ({ string: '文本', integer: '整数', number: '数值' }[type] || type)
 
+/** 返回配置值的展示单位。 */
 function unitOf(key) {
   return {
     'quota.daily.default': '次/日',
@@ -134,6 +144,7 @@ function unitOf(key) {
   }[key] || ''
 }
 
+/** 返回配置项允许的范围文案；最终范围仍由后端校验。 */
 function rangeText(key) {
   return {
     'quota.daily.default': '0～999',
@@ -152,6 +163,7 @@ function rangeText(key) {
   }[key] || '—'
 }
 
+/** 返回配置输入框的占位提示。 */
 function placeholderOf(key) {
   return key === 'ai.model' ? '例如 deepseek-chat' : '请输入配置值'
 }
@@ -159,6 +171,9 @@ function placeholderOf(key) {
 /**
  * 前端校验用于尽早给出可读提示，最终合法性和事务原子性仍由服务端保证。
  * 返回第一条错误即可，避免一次弹出大量重复消息。
+ *
+ * @param {Array<object>} itemsToCheck 待校验的配置项
+ * @returns {string} 第一条错误文案；全部通过时返回空字符串
  */
 function validate(itemsToCheck) {
   const integerRanges = {
@@ -197,6 +212,7 @@ function validate(itemsToCheck) {
   return ''
 }
 
+/** 读取全部配置并记录原始值，供 dirty 判断和“重新加载”使用。 */
 async function load() {
   loading.value = true
   try {
@@ -210,6 +226,12 @@ async function load() {
   }
 }
 
+/**
+ * 整批保存配置。
+ *
+ * <p>先校验全部 13 项，任一项非法时整批不提交；服务端在单事务内
+ * 逐项 upsert，提交成功后再刷新内存快照。</p>
+ */
 async function save() {
   const error = validate(items.value)
   if (error) {
@@ -236,6 +258,7 @@ onMounted(load)
 </script>
 
 <style scoped>
+/* 配置分组、配置卡片和保存状态提示样式。 */
 .head-actions { display: flex; align-items: center; gap: 9px; }
 .dirty-hint { color: #bd7217; background: #fff5e8; border-radius: 999px; padding: 5px 9px; font-size: 10px; }
 .config-section { margin-bottom: 24px; }

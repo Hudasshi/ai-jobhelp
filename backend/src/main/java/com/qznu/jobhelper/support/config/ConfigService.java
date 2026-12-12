@@ -5,6 +5,9 @@ import com.qznu.jobhelper.support.config.entity.SystemConfig;
 import com.qznu.jobhelper.support.config.mapper.SystemConfigMapper;
 import jakarta.annotation.PostConstruct;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -56,10 +59,15 @@ public class ConfigService {
     private final SystemConfigMapper systemConfigMapper;
     private volatile Map<String, String> cache = Map.of();
 
+    /** 只依赖配置 Mapper；应用启动后由 refresh 方法加载数据库配置。 */
     public ConfigService(SystemConfigMapper systemConfigMapper) {
         this.systemConfigMapper = systemConfigMapper;
     }
 
+    /**
+     * 从数据库加载全部白名单配置，数据库缺项时用代码默认值补齐。
+     * 整体替换 volatile 缓存，读请求不会看到半更新的配置 Map。
+     */
     @PostConstruct
     public void refresh() {
         Map<String, String> loaded = new LinkedHashMap<>();
@@ -69,20 +77,29 @@ public class ConfigService {
         cache = Map.copyOf(loaded);
     }
 
+    /** 读取字符串配置；未知键返回空字符串，已知键至少返回代码默认值。 */
     public String getString(String key) {
         return cache.getOrDefault(key, DEFAULTS.getOrDefault(key, ""));
     }
 
+    /** 读取整数配置，值域校验在写入阶段完成。 */
     public int getInt(String key) {
         return Integer.parseInt(getString(key));
     }
 
+    /** 读取长整数配置。 */
     public long getLong(String key) {
         return Long.parseLong(getString(key));
     }
 
+    /** 读取金额/单价配置，使用 BigDecimal 避免浮点误差。 */
     public BigDecimal getDecimal(String key) {
         return new BigDecimal(getString(key));
+    }
+
+    /** 读取浮点配置，用于比例类参数。 */
+    public double getDouble(String key) {
+        return Double.parseDouble(getString(key));
     }
 
     /**
@@ -109,7 +126,19 @@ public class ConfigService {
         return result;
     }
 
+    /**
+     * 批量更新配置。
+     *
+     * <p>关键顺序是“先完整校验，再写库”。如果一边校验一边 upsert，
+     * 后面的键非法时前面的键可能已经落库，管理端会看到部分成功。
+     * 整个方法放在一个事务里，任意写入失败都会整体回滚。</p>
+     */
+    @Transactional(rollbackFor = Exception.class)
     public void updateAll(Map<String, String> values) {
+        if (values == null || values.isEmpty()) {
+            return;
+        }
+        List<SystemConfig> pending = new ArrayList<>();
         for (Map.Entry<String, String> entry : values.entrySet()) {
             if (!CONFIG_KEYS.contains(entry.getKey())) {
                 throw new IllegalArgumentException("非法配置键: " + entry.getKey());
@@ -119,13 +148,37 @@ public class ConfigService {
             config.setConfigKey(entry.getKey());
             config.setConfigValue(entry.getValue());
             config.setRemark(defaultRemark(entry.getKey()));
+            pending.add(config);
+        }
+        for (SystemConfig config : pending) {
             systemConfigMapper.upsert(config);
         }
-        refresh();
+        refreshAfterCommit();
     }
 
+    /**
+     * 单键写入入口，内部复用 updateAll 的全量校验和事务逻辑。
+     */
+    @Transactional(rollbackFor = Exception.class)
     public void saveOne(String key, String value) {
         updateAll(Map.of(key, value));
+    }
+
+    /**
+     * 事务提交后再刷新内存缓存，避免事务回滚但缓存已经变成新值。
+     */
+    private void refreshAfterCommit() {
+        if (!TransactionSynchronizationManager.isSynchronizationActive()) {
+            refresh();
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        refresh();
+                    }
+                });
     }
 
     private void validate(String key, String value) {

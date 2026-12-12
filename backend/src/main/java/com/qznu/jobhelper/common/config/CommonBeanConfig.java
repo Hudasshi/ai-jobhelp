@@ -19,17 +19,27 @@ import java.time.ZoneId;
 @Configuration
 public class CommonBeanConfig {
 
+    /**
+     * 全局业务时钟。统一使用 Asia/Shanghai，保证配额自然日、
+     * Token 过期和定时清理使用同一时间口径。
+     */
     @Bean
     public Clock clock() {
         return Clock.system(ZoneId.of("Asia/Shanghai"));
     }
 
+    /**
+     * BCrypt 密码编码器。cost=10 与初始化 SQL 中的演示账号哈希一致。
+     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         // cost=10 与初始化 SQL 中的演示账号一致，兼顾安全性与登录耗时。
         return new BCryptPasswordEncoder(10);
     }
 
+    /**
+     * 从配置创建 JWT 工具，避免在拦截器中直接读取配置字符串。
+     */
     @Bean
     public JwtUtil jwtUtil(@Value("${jwt.secret}") String secret,
                            @Value("${jwt.expire-days:7}") long expireDays,

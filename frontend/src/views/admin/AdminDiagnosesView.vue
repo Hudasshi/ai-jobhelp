@@ -1,4 +1,5 @@
 <template>
+  <!-- 管理端诊断记录：只读查看跨用户诊断元数据，不展示报告正文。 -->
   <div class="page">
     <div class="page-head">
       <div>
@@ -7,6 +8,7 @@
       </div>
     </div>
 
+    <!-- 用户 ID、状态和日期范围可组合筛选。 -->
     <div class="panel filter-bar">
       <el-input
         v-model="filters.userId"
@@ -31,6 +33,7 @@
       <el-button @click="reset">重置</el-button>
     </div>
 
+    <!-- 表格通过 row-key=id 保持分页切换时的行身份稳定。 -->
     <div class="panel table-panel">
       <el-table :data="records" v-loading="loading" row-key="id">
         <el-table-column prop="id" label="ID" width="70" />
@@ -87,15 +90,18 @@ import { adminApi } from '../../api'
 
 const records = ref([])
 const total = ref(0)
+// 管理端表格统一每页 10 条。
 const page = ref(1)
 const size = 10
 const loading = ref(false)
+// userId 保持字符串以适配输入框；空值表示未筛选。
 const filters = reactive({
   userId: '',
   status: '',
   dateRange: []
 })
 
+/** 诊断状态中文展示。 */
 const diagnosisStatus = (status) => ({
   success: '成功',
   degraded: '降级完成',
@@ -124,11 +130,13 @@ async function load() {
   }
 }
 
+/** 查询时回到第一页，避免筛选后仍停留在旧页码。 */
 function search() {
   page.value = 1
   load()
 }
 
+/** 重置所有筛选并立即重新查询。 */
 function reset() {
   Object.assign(filters, { userId: '', status: '', dateRange: [] })
   search()
@@ -138,6 +146,7 @@ onMounted(load)
 </script>
 
 <style scoped>
+/* 诊断记录筛选栏、状态标签和失败摘要样式。 */
 .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; padding: 15px 17px; margin-bottom: 16px; }
 .filter-bar .el-input { width: 125px; }
 .filter-bar .el-select { width: 145px; }

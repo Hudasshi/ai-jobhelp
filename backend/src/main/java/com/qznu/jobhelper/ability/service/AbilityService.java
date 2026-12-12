@@ -12,20 +12,15 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * 个人能力库业务。
  */
 @Service
 public class AbilityService {
-
-    private static final Set<String> TYPES = Set.of(
-            "education", "internship", "project", "skill", "certificate", "other");
 
     private final AbilityEntryMapper abilityMapper;
     private final JsonUtils jsonUtils;
@@ -41,47 +36,24 @@ public class AbilityService {
      * 六类条目的前端字段说明。前端据此动态生成表单，避免硬编码重复规则。
      */
     public Map<String, Object> fieldSpec() {
-        List<Map<String, Object>> types = new ArrayList<>();
-        types.add(spec("education", "教育经历",
-                field("school", "学校", "text", true),
-                field("major", "专业", "text", true),
-                field("degree", "学历", "text", true),
-                field("period", "时间", "text", true),
-                field("gpa", "GPA", "text", false)));
-        types.add(spec("internship", "实习经历",
-                field("company", "公司", "text", true),
-                field("role", "岗位", "text", true),
-                field("tech", "技术栈", "text", false),
-                field("period", "时间", "text", false),
-                field("description", "工作内容", "textarea", true),
-                field("result", "成果", "textarea", false)));
-        types.add(spec("project", "项目经历",
-                field("name", "项目名称", "text", true),
-                field("role", "角色", "text", true),
-                field("tech", "技术栈", "text", false),
-                field("period", "时间", "text", false),
-                field("description", "项目描述", "textarea", true),
-                field("result", "成果", "textarea", false)));
-        types.add(spec("skill", "技能",
-                field("level", "掌握程度", "text", true),
-                field("years", "使用年限", "number", false)));
-        types.add(spec("certificate", "证书",
-                field("level", "级别", "text", false),
-                field("date", "取得时间", "text", false)));
-        types.add(spec("other", "其他",
-                field("description", "说明", "textarea", true)));
-        return Map.of("entryTypes", types);
+        return AbilityFieldContract.apiSpec();
     }
 
+    /**
+     * 新增手工能力条目。
+     * <p>手工录入使用严格字段校验：类型必须属于六类之一，detail 中不允许出现
+     * 未定义字段。排序号未传时自动追加到当前用户末尾。</p>
+     */
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> create(Long userId, AbilityRequest request) {
         requireType(request.entryType());
+        Map<String, Object> detail = requireDetail(request.entryType(), request.detail());
         LocalDateTime now = LocalDateTime.now(clock);
         AbilityEntry entry = new AbilityEntry();
         entry.setUserId(userId);
         entry.setEntryType(request.entryType());
         entry.setTitle(request.title().trim());
-        entry.setDetailJson(jsonUtils.write(request.detail()));
+        entry.setDetailJson(jsonUtils.write(detail));
         entry.setSource("manual");
         entry.setStatus("confirmed");
         entry.setEnabled(1);
@@ -94,6 +66,9 @@ public class AbilityService {
         return toData(entry);
     }
 
+    /**
+     * 修改本人能力条目。归属校验先于字段更新，避免通过伪造 id 修改他人数据。
+     */
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> update(Long userId, AbilityRequest request) {
         if (request.id() == null) {
@@ -101,9 +76,10 @@ public class AbilityService {
         }
         AbilityEntry entry = requireOwned(userId, request.id());
         requireType(request.entryType());
+        Map<String, Object> detail = requireDetail(request.entryType(), request.detail());
         entry.setEntryType(request.entryType());
         entry.setTitle(request.title().trim());
-        entry.setDetailJson(jsonUtils.write(request.detail()));
+        entry.setDetailJson(jsonUtils.write(detail));
         if (request.sortOrder() != null) {
             entry.setSortNo(request.sortOrder());
         }
@@ -112,6 +88,12 @@ public class AbilityService {
         return toData(entry);
     }
 
+    /**
+     * 分页查询能力库。
+     *
+     * <p>查询条件按“本人 + 可选类型 + 可选状态 + 可选启停 + 标题/JSON 关键词”
+     * 组合，排序优先 sort_no，其次按创建时间倒序。</p>
+     */
     public Map<String, Object> list(Long userId, String entryType, String status,
                                     Integer enabled, String keyword,
                                     long page, long size) {
@@ -140,10 +122,15 @@ public class AbilityService {
         return data;
     }
 
+    /** 查询单条能力，并在返回前把 detail_json 还原为对象。 */
     public Map<String, Object> get(Long userId, Long id) {
         return toData(requireOwned(userId, id));
     }
 
+    /**
+     * 逻辑删除能力条目。MyBatis-Plus 自动把 deleteById 解释为 deleted=1；
+     * 并发重复删除时以数据库最终状态为准，不向调用方报错。
+     */
     public void delete(Long userId, Long id) {
         AbilityEntry entry = abilityMapper.selectAnyById(id);
         if (entry == null) {
@@ -164,6 +151,7 @@ public class AbilityService {
         }
     }
 
+    /** 启停能力条目，只有 confirmed 状态允许切换 enabled。 */
     public void setEnabled(Long userId, Long id, Integer enabled) {
         AbilityEntry entry = requireOwned(userId, id);
         if (!"confirmed".equals(entry.getStatus())) {
@@ -174,6 +162,7 @@ public class AbilityService {
         abilityMapper.updateById(entry);
     }
 
+    /** 将 pending 条目改为 confirmed；已确认条目重复调用直接返回。 */
     public void confirm(Long userId, Long id) {
         AbilityEntry entry = requireOwned(userId, id);
         if ("confirmed".equals(entry.getStatus())) {
@@ -187,6 +176,7 @@ public class AbilityService {
         abilityMapper.updateById(entry);
     }
 
+    /** 拒绝 pending 条目，等价于逻辑删除；其他状态不允许拒绝。 */
     public void reject(Long userId, Long id) {
         AbilityEntry entry = abilityMapper.selectAnyById(id);
         if (entry == null) {
@@ -204,6 +194,9 @@ public class AbilityService {
         abilityMapper.deleteById(entry.getId());
     }
 
+    /**
+     * 能力条目的统一归属校验入口：不存在返回 404，不属于当前用户返回 403。
+     */
     public AbilityEntry requireOwned(Long userId, Long id) {
         AbilityEntry entry = abilityMapper.selectById(id);
         if (entry == null) {
@@ -216,9 +209,22 @@ public class AbilityService {
     }
 
     private void requireType(String type) {
-        if (!TYPES.contains(type)) {
+        if (!AbilityFieldContract.supports(type)) {
             throw BizException.badRequest("不支持的能力条目类型");
         }
+    }
+
+    /**
+     * 手工新增/编辑必须走严格校验：未知字段、缺少必填项、非法枚举都返回 400，
+     * 不能把前端写错的键悄悄存进 detail_json。
+     */
+    private Map<String, Object> requireDetail(String entryType, Map<String, Object> raw) {
+        AbilityFieldContract.Normalized normalized =
+                AbilityFieldContract.normalize(entryType, raw, true);
+        if (!normalized.valid()) {
+            throw BizException.badRequest(normalized.message());
+        }
+        return normalized.detail();
     }
 
     private Map<String, Object> toData(AbilityEntry entry) {
@@ -238,20 +244,4 @@ public class AbilityService {
         return data;
     }
 
-    private Map<String, Object> spec(String entryType, String label, Map<String, Object>... fields) {
-        Map<String, Object> map = new LinkedHashMap<>();
-        map.put("entryType", entryType);
-        map.put("label", label);
-        map.put("fields", List.of(fields));
-        return map;
-    }
-
-    private Map<String, Object> field(String key, String label, String type, boolean required) {
-        return Map.of(
-                "key", key,
-                "label", label,
-                "type", type,
-                "required", required
-        );
-    }
 }

@@ -30,6 +30,10 @@ public class DevAiController {
         this.aiGateway = aiGateway;
     }
 
+    /**
+     * 发送一次 AI 连通性探测，不扣业务配额、不创建任务、不写业务调用日志。
+     * 仅 dev Profile 和已登录管理员可用，避免生产环境被滥用。
+     */
     @PostMapping("/ai-test")
     public Result<Map<String, Object>> test(
             @Valid @RequestBody DevAiTestRequest request) {

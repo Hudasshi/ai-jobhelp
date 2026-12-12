@@ -21,6 +21,10 @@ public class WebConfig implements WebMvcConfigurer {
         this.adminInterceptor = adminInterceptor;
     }
 
+    /**
+     * 拦截顺序不可颠倒：先完成 JWT 认证并写入 UserContext，
+     * 再由 AdminInterceptor 判断管理员角色。
+     */
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(jwtInterceptor)

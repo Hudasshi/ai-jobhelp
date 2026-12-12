@@ -26,11 +26,15 @@ public class TaskController {
         this.taskService = taskService;
     }
 
+    /**
+     * 查询异步任务状态和结果。只允许任务所属用户读取。
+     */
     @GetMapping("/{taskId}")
     public Result<Map<String, Object>> get(@PathVariable Long taskId) {
         return Result.ok(taskService.getTask(UserContext.requireUserId(), taskId));
     }
 
+    /** 把任务标记为已读，用于工作台通知角标消除。 */
     @PutMapping("/{taskId}/read")
     public Result<Void> markRead(@PathVariable Long taskId) {
         taskService.markRead(UserContext.requireUserId(), taskId);

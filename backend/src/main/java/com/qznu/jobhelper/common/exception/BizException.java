@@ -18,30 +18,37 @@ public class BizException extends RuntimeException {
         this.code = code;
     }
 
+    /** 参数缺失、字段格式不合法。 */
     public static BizException badRequest(String message) {
         return new BizException(400, message);
     }
 
+    /** 业务层要求重新登录时使用。 */
     public static BizException unauthorized(String message) {
         return new BizException(401, message);
     }
 
+    /** 资源不存在，或资源不属于当前用户时对外统一使用该错误。 */
     public static BizException notFound(String message) {
         return new BizException(404, message);
     }
 
+    /** 状态冲突，例如重复提交、任务已经进入终态。 */
     public static BizException conflict(String message) {
         return new BizException(409, message);
     }
 
+    /** 今日 AI 配额不足。 */
     public static BizException quotaExceeded(String message) {
         return new BizException(422, message);
     }
 
+    /** 触发调用频率或熔断保护。 */
     public static BizException tooManyRequests(String message) {
         return new BizException(429, message);
     }
 
+    /** 其他可预期的业务失败，前端只展示提示信息。 */
     public static BizException business(String message) {
         return new BizException(1, message);
     }

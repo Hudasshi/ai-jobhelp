@@ -1,0 +1,158 @@
+{
+  "results": [
+    {
+      "name": "注册空表单显示字段提示",
+      "status": "PASS",
+      "evidence": {
+        "path": "/register",
+        "hasToken": false,
+        "errors": [
+          "请输入用户名",
+          "请输入密码"
+        ],
+        "cards": [],
+        "empty": false
+      }
+    },
+    {
+      "name": "注册表单真实提交并建立会话",
+      "status": "PASS",
+      "evidence": {
+        "path": "/dashboard",
+        "userId": 14,
+        "hasToken": true
+      }
+    },
+    {
+      "name": "新用户能力库显示空状态",
+      "status": "PASS"
+    },
+    {
+      "name": "能力表单必填校验及失败后可继续编辑",
+      "status": "PASS"
+    },
+    {
+      "name": "保存加载状态防止重复点击并仅创建一条",
+      "status": "PASS",
+      "evidence": {
+        "disabled": true,
+        "loading": true,
+        "submittedCreates": 1,
+        "savedCount": 1
+      }
+    },
+    {
+      "name": "刷新后会话与已保存条目恢复",
+      "status": "PASS"
+    },
+    {
+      "name": "编辑表单提交后数据确实更新",
+      "status": "PASS"
+    },
+    {
+      "name": "接口 500 显示错误并解除加载，保留输入",
+      "status": "PASS",
+      "evidence": {
+        "loading": false,
+        "disabled": false,
+        "title": "Review UI should fail",
+        "message": [
+          "条目已更新",
+          "review simulated failure"
+        ]
+      }
+    },
+    {
+      "name": "真实面试作答表单持久化并在刷新后恢复",
+      "status": "PASS",
+      "evidence": {
+        "progressIndex": 1,
+        "answers": 1
+      }
+    },
+    {
+      "name": "归档前提示剩余题数，完成后跳回投递",
+      "status": "FAIL",
+      "evidence": "{\"confirmation\":\"归档面试\\n\\n归档后本场面试将变为只读，确定继续吗？\\n\\n取消\\n确定\",\"path\":\"/interviews/9\",\"archived\":true}"
+    },
+    {
+      "name": "普通用户前端管理路由被拦截",
+      "status": "PASS"
+    },
+    {
+      "name": "ACCOUNT_INVALID 清会话并返回登录，刷新仍停登录页",
+      "status": "FAIL",
+      "evidence": "{\"path\":\"/profile\",\"hasToken\":true,\"errors\":[\"账号已被禁用或注销\",\"账号已被禁用或注销\",\"账号已被禁用或注销\"],\"cards\":[],\"empty\":false,\"screenshot\":\"ui-account-invalid.png\"}"
+    },
+    {
+      "name": "正常流程无失败网络请求",
+      "status": "PASS"
+    },
+    {
+      "name": "清理 UI 临时数据并核验关联表",
+      "status": "PASS",
+      "evidence": "active_user\t0\nability_entry\t0\nuser_resume\t0\njob_target\t0\ndelivery_record\t0\nmock_interview_record\t0\nai_task\t0\nresume_diagnose_record\t0\nai_call_log\t0"
+    }
+  ],
+  "runtime": {
+    "exceptions": [
+      {
+        "phase": "注册空表单显示字段提示",
+        "message": "Object"
+      },
+      {
+        "phase": "接口 500 显示错误并解除加载，保留输入",
+        "message": "AxiosError: Request failed with status code 500\n    at settle (http://127.0.0.1:5173/node_modules/.vite/deps/axios.js?v=31c459de:1884:12)\n    at XMLHttpRequest.onloadend (http://127.0.0.1:5173/node_modules/.vite/deps/axios.js?v=31c459de:2555:7)\n    at Axios.request (http://127.0.0.1:5173/node_modules/.vite/deps/axios.js?v=31c459de:3779:43)\n    at async save (http://127.0.0.1:5173/src/views/AbilityView.vue:111:10)"
+      },
+      {
+        "phase": "ACCOUNT_INVALID 清会话并返回登录，刷新仍停登录页",
+        "message": "AxiosError: Request failed with status code 403\n    at settle (http://127.0.0.1:5173/node_modules/.vite/deps/axios.js?v=31c459de:1884:12)\n    at XMLHttpRequest.onloadend (http://127.0.0.1:5173/node_modules/.vite/deps/axios.js?v=31c459de:2555:7)\n    at Axios.request (http://127.0.0.1:5173/node_modules/.vite/deps/axios.js?v=31c459de:3779:43)\n    at async Promise.all (index 0)\n    at async http://127.0.0.1:5173/src/views/ProfileView.vue:69:35"
+      }
+    ],
+    "consoleErrors": [
+      {
+        "phase": "setup",
+        "message": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+      },
+      {
+        "phase": "接口 500 显示错误并解除加载，保留输入",
+        "message": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+      },
+      {
+        "phase": "ACCOUNT_INVALID 清会话并返回登录，刷新仍停登录页",
+        "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      },
+      {
+        "phase": "ACCOUNT_INVALID 清会话并返回登录，刷新仍停登录页",
+        "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      },
+      {
+        "phase": "ACCOUNT_INVALID 清会话并返回登录，刷新仍停登录页",
+        "message": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+      }
+    ],
+    "failedRequests": [],
+    "httpErrors": [
+      {
+        "phase": "接口 500 显示错误并解除加载，保留输入",
+        "url": "http://127.0.0.1:5173/api/ability",
+        "status": 500
+      },
+      {
+        "phase": "ACCOUNT_INVALID 清会话并返回登录，刷新仍停登录页",
+        "url": "http://127.0.0.1:5173/api/user/profile",
+        "status": 403
+      },
+      {
+        "phase": "ACCOUNT_INVALID 清会话并返回登录，刷新仍停登录页",
+        "url": "http://127.0.0.1:5173/api/quota/remaining",
+        "status": 403
+      },
+      {
+        "phase": "ACCOUNT_INVALID 清会话并返回登录，刷新仍停登录页",
+        "url": "http://127.0.0.1:5173/api/quota/remaining",
+        "status": 403
+      }
+    ]
+  }
+}

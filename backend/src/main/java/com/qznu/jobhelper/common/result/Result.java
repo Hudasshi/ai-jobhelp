@@ -47,6 +47,13 @@ public final class Result<T> {
         return code;
     }
 
+    /**
+     * 返回业务提示信息。
+     *
+     * <p>成功时通常为 ok，失败时用于前端直接展示；该字段不包含敏感内部异常。</p>
+     *
+     * @return 可读提示信息
+     */
     public String getMsg() {
         return msg;
     }

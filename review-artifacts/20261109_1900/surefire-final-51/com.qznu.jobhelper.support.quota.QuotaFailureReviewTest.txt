@@ -1,0 +1,13 @@
+-------------------------------------------------------------------------------
+Test set: com.qznu.jobhelper.support.quota.QuotaFailureReviewTest
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 1, Errors: 0, Skipped: 0, Time elapsed: 0.123 s <<< FAILURE! -- in com.qznu.jobhelper.support.quota.QuotaFailureReviewTest
+com.qznu.jobhelper.support.quota.QuotaFailureReviewTest.redisOutageMustRejectInsteadOfIssuingAnUntrackedCharge -- Time elapsed: 0.117 s <<< FAILURE!
+java.lang.AssertionError: 
+
+Expecting code to raise a throwable.
+	at com.qznu.jobhelper.support.quota.QuotaFailureReviewTest.redisOutageMustRejectInsteadOfIssuingAnUntrackedCharge(QuotaFailureReviewTest.java:42)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1596)
+

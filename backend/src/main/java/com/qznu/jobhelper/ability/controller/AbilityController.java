@@ -35,21 +35,29 @@ public class AbilityController {
         this.abilityService = abilityService;
     }
 
+    /**
+     * 返回六类能力条目的字段定义、必填规则和下拉选项，供前端动态渲染表单。
+     */
     @GetMapping("/field-spec")
     public Result<Map<String, Object>> fieldSpec() {
         return Result.ok(abilityService.fieldSpec());
     }
 
+    /** 手工新增一条能力，默认状态为已确认且启用。 */
     @PostMapping
     public Result<Map<String, Object>> create(@Valid @RequestBody AbilityRequest request) {
         return Result.ok(abilityService.create(UserContext.requireUserId(), request));
     }
 
+    /** 修改本人能力条目，服务层会再次校验条目归属和字段契约。 */
     @PutMapping
     public Result<Map<String, Object>> update(@Valid @RequestBody AbilityRequest request) {
         return Result.ok(abilityService.update(UserContext.requireUserId(), request));
     }
 
+    /**
+     * 分页查询本人能力库，可按类型、确认状态、启停状态和关键词筛选。
+     */
     @GetMapping
     public Result<Map<String, Object>> list(
             @RequestParam(required = false) String entryType,
@@ -62,17 +70,20 @@ public class AbilityController {
                 UserContext.requireUserId(), entryType, status, enabled, keyword, page, size));
     }
 
+    /** 查询单条能力详情，非本人条目统一按无权访问处理。 */
     @GetMapping("/{id}")
     public Result<Map<String, Object>> get(@PathVariable Long id) {
         return Result.ok(abilityService.get(UserContext.requireUserId(), id));
     }
 
+    /** 逻辑删除本人能力条目；重复删除按幂等成功处理。 */
     @DeleteMapping("/{id}")
     public Result<Void> delete(@PathVariable Long id) {
         abilityService.delete(UserContext.requireUserId(), id);
         return Result.ok();
     }
 
+    /** 启停已确认条目；待确认条目必须先确认后才能进入简历生成。 */
     @PutMapping("/{id}/enabled")
     public Result<Void> enabled(@PathVariable Long id,
                                 @Valid @RequestBody EnabledRequest request) {
@@ -80,12 +91,14 @@ public class AbilityController {
         return Result.ok();
     }
 
+    /** 确认 AI 解析产生的待确认条目。 */
     @PutMapping("/{id}/confirm")
     public Result<Void> confirm(@PathVariable Long id) {
         abilityService.confirm(UserContext.requireUserId(), id);
         return Result.ok();
     }
 
+    /** 拒绝并删除待确认条目，避免无效内容污染能力库。 */
     @PutMapping("/{id}/reject")
     public Result<Void> reject(@PathVariable Long id) {
         abilityService.reject(UserContext.requireUserId(), id);

@@ -171,6 +171,27 @@
                     </excludes>
                 </configuration>
             </plugin>
+            <!--
+                显式固定项目编译级别为 Java 17。
+
+                本机全局 Maven settings.xml 中启用了 jdk8 profile，
+                它会把 maven.compiler.source/target 注入为 1.8；
+                IntelliJ IDEA 的 Maven 导入器可能据此使用 Java 8 编译，
+                从而对 record、switch 表达式等 Java 17 语法报错。
+
+                这里把编译器参数写在项目 POM 内，使命令行 Maven 和 IDEA
+                都以 Java 17 编译，不再依赖本机全局 Maven profile。
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <release>17</release>
+                    <source>17</source>
+                    <target>17</target>
+                    <encoding>UTF-8</encoding>
+                </configuration>
+            </plugin>
         </plugins>
     </build>
 </project>

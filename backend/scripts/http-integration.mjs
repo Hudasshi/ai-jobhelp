@@ -14,6 +14,7 @@
 
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
+import { guard } from './review-client.mjs'
 
 const BASE_URL = process.env.API_BASE || 'http://127.0.0.1:8080'
 const RUN_ID = Date.now().toString(36)
@@ -25,6 +26,47 @@ let checks = 0
 let currentStage = '初始化'
 let adminToken = ''
 let adminId = null
+let cleanupToken = ''
+let cleanupUserId = null
+let cleanupPassword = TEMP_PASSWORD
+let configSnapshot = null
+let accountPurged = false
+
+function requireIsolatedReviewEnvironment() {
+  const target = new URL(BASE_URL)
+  if (!['127.0.0.1', 'localhost'].includes(target.hostname)
+      || !process.env.JOBHELPER_REVIEW_SCHEMA?.startsWith('ai_jobs_review_')
+      || process.env.AI_MOCK_MODE !== 'always') {
+    throw new Error('先加载 backend/scripts/review-env.ps1；只允许回环地址、隔离测试库及本地 AI 模式。')
+  }
+}
+
+async function cleanup() {
+  try {
+    if (cleanupUserId && !accountPurged) {
+      await api('PUT', `/api/admin/users/${cleanupUserId}/status`, {
+        token: adminToken, body: { status: 1 }
+      })
+      cleanupToken = (await login(TEMP_USERNAME, cleanupPassword)).token
+      await api('DELETE', '/api/user/data', {
+        token: cleanupToken, body: { username: TEMP_USERNAME }
+      })
+      console.log(`已清理本次临时账号 ${TEMP_USERNAME}`)
+    }
+  } finally {
+    if (configSnapshot && adminToken) {
+      await api('PUT', '/api/admin/configs', {
+        token: adminToken, body: { items: configSnapshot }
+      })
+      const restored = await api('GET', '/api/admin/configs', { token: adminToken })
+      for (const before of configSnapshot) {
+        assert(restored.items.find((item) => item.configKey === before.configKey)?.configValue === before.configValue,
+          `配置 ${before.configKey} 必须恢复原值`)
+      }
+      console.log('全部系统配置已恢复并核对。')
+    }
+  }
+}
 
 function stage(name) {
   currentStage = name
@@ -138,9 +180,17 @@ async function login(username, password, options = {}) {
 }
 
 async function run() {
+  requireIsolatedReviewEnvironment()
+  await guard()
   console.log(`HTTP 联调目标: ${BASE_URL}`)
   console.log(`临时账号: ${TEMP_USERNAME}`)
-  console.log(`后端健康检查: ${await api('GET', '/ping') ? '通过' : '通过'}`)
+  const health = await api('GET', '/ping', { label: 'GET /ping' })
+  assert(
+    health && ['demo', 'real'].includes(health.mode),
+    `运行态 aiMode 非法: ${JSON.stringify(health)}`
+  )
+  console.log(`后端健康检查: 通过（AI 模式=${health.mode}，模型=${health.model}）`)
+  assert(health.mode === 'demo', '禁止在真实模型模式运行会消耗配额的联调')
 
   stage('管理端基线')
   const adminLogin = await login('admin', 'admin123')
@@ -151,6 +201,7 @@ async function run() {
   assert(adminId > 0, '管理员 ID 必须为正整数')
 
   let configs = await api('GET', '/api/admin/configs', { token: adminToken })
+  configSnapshot = configs.items.map(({ configKey, configValue }) => ({ configKey, configValue }))
   assertArray(configs.items, '系统配置 items 必须为数组')
   assert(configs.items.length === 13, `系统配置必须固定 13 项，实际 ${configs.items.length}`)
   const defaultQuota = configs.items.find((item) => item.configKey === 'quota.daily.default')
@@ -165,6 +216,22 @@ async function run() {
   assert(
     configs.items.find((item) => item.configKey === 'quota.daily.default')?.configValue === '50',
     'quota.daily.default 必须为 50'
+  )
+  const timeoutBefore = configs.items.find((item) => item.configKey === 'ai.timeout-ms')?.configValue
+  await api('PUT', '/api/admin/configs', {
+    token: adminToken,
+    body: {
+      items: [
+        { configKey: 'ai.timeout-ms', configValue: '60001' },
+        { configKey: 'ai.max-input-tokens', configValue: 'not-a-number' }
+      ]
+    },
+    code: 400
+  })
+  const configsAfterInvalidBatch = await api('GET', '/api/admin/configs', { token: adminToken })
+  assert(
+    configsAfterInvalidBatch.items.find((item) => item.configKey === 'ai.timeout-ms')?.configValue === timeoutBefore,
+    '批量配置后项非法时，前项 ai.timeout-ms 不能落库'
   )
   const duplicateConfig = await api('PUT', '/api/admin/configs', {
     token: adminToken,
@@ -188,10 +255,12 @@ async function run() {
     }
   })
   let token = registered.token
+  cleanupToken = token
   assert(token, '注册必须返回 token')
   assert(registered.role === 'user', '注册角色必须为 user')
   const profile = await api('GET', '/api/user/profile', { token })
   const userId = profile.id
+  cleanupUserId = userId
   assert(userId > 0, 'profile.id 必须为正整数')
   assert(profile.username === TEMP_USERNAME, 'profile.username 应与注册值一致')
   assertNoKeys(profile, ['password'], '个人资料不得返回密码')
@@ -616,12 +685,14 @@ async function run() {
   const adminUserDetail = await api(`GET`, `/api/admin/users/${userId}`, { token: adminToken })
   assert(adminUserDetail.username === TEMP_USERNAME, '管理端用户详情用户名应一致')
 
+  const quotaBeforeAdjustment = await api('GET', '/api/quota/remaining', { token })
   const adjustedQuota = await api('PUT', `/api/admin/users/${userId}/quota`, {
     token: adminToken,
     body: { override: 55 }
   })
   assert(adjustedQuota.quotaLimit === 55, '管理员配额覆盖后限额应为 55')
-  assert(adjustedQuota.remaining === 55, '调整配额后剩余额度应重置为 55')
+  assert(adjustedQuota.quotaUsed === quotaBeforeAdjustment.quotaUsed, '调整上限必须保留当天已用次数（用户最终决定）')
+  assert(adjustedQuota.remaining === Math.max(55 - quotaBeforeAdjustment.quotaUsed, 0), '剩余额度必须等于新上限减真实已用次数')
 
   await api('PUT', `/api/admin/users/${userId}/status`, {
     token: adminToken,
@@ -684,6 +755,7 @@ async function run() {
     token,
     body: { oldPassword: TEMP_PASSWORD, newPassword: NEW_PASSWORD }
   })
+  cleanupPassword = NEW_PASSWORD
   await login(TEMP_USERNAME, TEMP_PASSWORD, { code: 1 })
   const relogin = await login(TEMP_USERNAME, NEW_PASSWORD)
   token = relogin.token
@@ -696,13 +768,14 @@ async function run() {
     token,
     body: { username: TEMP_USERNAME }
   })
+  accountPurged = true
   assert(purged.deleted === true, '注销成功应返回 deleted=true')
   await api('GET', '/api/user/profile', {
     token,
     http: 403,
     code: 403
   })
-  const deletedUser = await api(`GET`, `/api/admin/users/${userId}`, { token: adminToken })
+  const deletedUser = await api('GET', `/api/admin/users/${userId}`, { token: adminToken })
   assert(deletedUser.displayStatus === 'deleted', '注销后管理端显示状态应为 deleted')
 
   console.log(`\n全部 HTTP 联调通过：${checks} 项断言。`)
@@ -712,4 +785,9 @@ run().catch((error) => {
   console.error(`\n联调失败（阶段：${currentStage}）`)
   console.error(error?.stack || error)
   process.exitCode = 1
+}).finally(async () => {
+  try { await cleanup() } catch (error) {
+    console.error(`联调清理失败：${error.message}`)
+    process.exitCode = 1
+  }
 })

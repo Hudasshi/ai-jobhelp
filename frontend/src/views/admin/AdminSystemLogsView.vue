@@ -1,4 +1,5 @@
 <template>
+  <!-- 管理端系统日志：登录、配额、启停、清理和熔断的脱敏审计。 -->
   <div class="page">
     <div class="page-head">
       <div>
@@ -7,6 +8,7 @@
       </div>
     </div>
 
+    <!-- 动作、结果和日期范围都由后端分页接口过滤。 -->
     <div class="panel filter-bar">
       <el-select v-model="filters.action" clearable placeholder="全部动作">
         <el-option v-for="item in actions" :key="item.value" :label="item.label" :value="item.value" />
@@ -26,6 +28,7 @@
       <el-button @click="reset">重置</el-button>
     </div>
 
+    <!-- remark 已由后端脱敏，页面仍只按纯文本展示，避免注入风险。 -->
     <div class="panel table-panel">
       <el-table :data="records" v-loading="loading" row-key="id">
         <el-table-column prop="createdAt" label="操作时间" width="170" />
@@ -93,11 +96,14 @@ const actions = [
 
 const records = ref([])
 const total = ref(0)
+// 审计日志统一每页 10 条。
 const page = ref(1)
 const size = 10
 const loading = ref(false)
+// result 使用 ''/0/1 三种值，分别表示全部、失败、成功。
 const filters = reactive({ action: '', result: '', dateRange: [] })
 
+/** 把动作枚举转换为中文审计标签。 */
 const actionLabel = (value) => actions.find((item) => item.value === value)?.label || value
 
 /**
@@ -122,11 +128,13 @@ async function load() {
   }
 }
 
+/** 查询时回到第一页，避免筛选后停留在不存在的页码。 */
 function search() {
   page.value = 1
   load()
 }
 
+/** 重置筛选条件并立即查询。 */
 function reset() {
   Object.assign(filters, { action: '', result: '', dateRange: [] })
   search()
@@ -136,6 +144,7 @@ onMounted(load)
 </script>
 
 <style scoped>
+/* 系统日志筛选栏、动作标签和脱敏备注样式。 */
 .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; padding: 15px 17px; margin-bottom: 16px; }
 .filter-bar .el-select { width: 155px; }
 .table-panel { padding: 5px 17px 13px; }

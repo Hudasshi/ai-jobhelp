@@ -1,10 +1,12 @@
 <template>
+  <!-- 投递看板：六态列、统计条、派生待办和新增/编辑投递弹窗。 -->
   <div class="page">
     <div class="page-head">
       <div><h1>投递看板</h1><p>用六个状态看清每一份投递现在走到哪一步，按规则推进，避免状态倒退和遗漏。</p></div>
       <el-button type="primary" size="large" @click="openCreate">＋ 新增投递</el-button>
     </div>
 
+    <!-- 顶部统计条可点击筛选某一状态，再次点击恢复全部列。 -->
     <div class="summary-strip">
       <div class="summary-total panel">
         <span>总投递</span><strong>{{ stats.deliveryTotal || 0 }}</strong>
@@ -16,6 +18,7 @@
     </div>
 
     <div class="delivery-layout">
+      <!-- 看板列的顺序固定为待投递 → 已投递 → 笔试 → 面试 → Offer → 已结束。 -->
       <section class="kanban" :class="{ filtered: filterStatus }">
         <div v-for="column in visibleColumns" :key="column.value" class="kanban-column">
           <div class="column-head">
@@ -60,6 +63,7 @@
         </div>
       </section>
 
+      <!-- 待办不落表，由后端根据笔试/面试时间和截止日期实时派生。 -->
       <aside class="todo-panel panel">
         <div class="todo-head"><div><h2>临近待办</h2><p>自动从投递时间派生</p></div><span>{{ todos.length }}</span></div>
         <div v-if="todos.length" class="todo-list">
@@ -73,6 +77,7 @@
       </aside>
     </div>
 
+    <!-- JD 解析是可选辅助，不会替代用户确认公司和岗位。 -->
     <el-dialog v-model="dialogVisible" :title="form.id ? '编辑投递' : '新增投递'" width="min(760px, 95vw)" destroy-on-close>
       <div class="parse-banner">
         <div><strong>从 JD 自动提取</strong><span>粘贴岗位描述，生成公司、岗位、技能与截止日期</span></div>
@@ -124,6 +129,7 @@ import { deliveryApi } from '../api'
 import { nextStatuses, shortDate, statusLabels } from '../utils/format'
 
 const router = useRouter()
+// 列顺序必须与后端状态机和 nextStatuses 保持一致。
 const statuses = [
   { value: 'pending', label: '待投递' }, { value: 'applied', label: '已投递' },
   { value: 'exam', label: '笔试' }, { value: 'interview', label: '面试' },
@@ -132,41 +138,57 @@ const statuses = [
 const records = ref([])
 const stats = ref({})
 const todos = ref([])
+// 弹窗、保存与 JD 解析状态。
 const dialogVisible = ref(false)
 const saving = ref(false)
 const parsing = ref(false)
+// 空字符串表示展示全部六列；点击统计条只切换前端筛选，不重新请求。
 const filterStatus = ref('')
 const form = reactive(blankForm())
 
+/** 按状态把当前记录分组到六列，未知状态暂不展示。 */
 const grouped = computed(() => {
   const result = {}
   statuses.forEach((status) => { result[status.value] = [] })
   records.value.forEach((record) => (result[record.status] ||= []).push(record))
   return result
 })
+/** 有筛选时只渲染目标列，否则渲染完整看板。 */
 const visibleColumns = computed(() => filterStatus.value ? statuses.filter((item) => item.value === filterStatus.value) : statuses)
+/** 面试转化率是后端按状态历史计算的百分比，空值显示“暂无”。 */
 const conversionText = computed(() => stats.value.interviewConversionRate == null ? '暂无' : `${stats.value.interviewConversionRate}%`)
 
+/** 新增/编辑表单的初始空白值，日期默认今天。 */
 function blankForm() {
   return {
     id: null, company: '', position: '', jdRaw: '', deliveryDate: new Date().toISOString().slice(0, 10),
     status: 'pending', examTime: null, interviewTime: null, skillReq: '', deadline: null, remark: ''
   }
 }
+/** 用一条记录覆盖表单，未提供的字段回到空白默认值。 */
 function assignForm(source) {
   Object.assign(form, blankForm(), source)
 }
+/** 并行加载看板数据和派生待办。 */
 async function load() {
   const [boardData, todoData] = await Promise.all([deliveryApi.list(), deliveryApi.todo()])
   records.value = boardData.records
   stats.value = boardData.stats
   todos.value = todoData
 }
+/** 打开新增弹窗。 */
 function openCreate() { assignForm({}); dialogVisible.value = true }
+/** 打开编辑弹窗，JD 为空时使用空字符串以适配 textarea。 */
 function openEdit(record) {
   assignForm({ ...record, jdRaw: record.jdRaw || '' })
   dialogVisible.value = true
 }
+/**
+ * 同步解析 JD 并把结果回填到表单。
+ *
+ * <p>解析结果只覆盖有值字段，保留用户已输入的公司/岗位等手工内容；
+ * 用户仍可在保存前修改。</p>
+ */
 async function parseJd() {
   if (!form.jdRaw.trim()) return ElMessage.warning('请先粘贴 JD')
   parsing.value = true
@@ -179,6 +201,12 @@ async function parseJd() {
     ElMessage.success('JD 已解析，可继续修改')
   } finally { parsing.value = false }
 }
+/**
+ * 保存新增或编辑投递。
+ *
+ * <p>新增与编辑共用一个载荷，编辑时额外附加 id；状态字段在编辑时
+ * 由后端按状态机处理，前端下拉框禁用只是体验约束。</p>
+ */
 async function save() {
   if (!form.company.trim() || !form.position.trim()) return ElMessage.warning('公司和岗位不能为空')
   if (!form.deliveryDate) return ElMessage.warning('请选择投递日期')
@@ -197,6 +225,11 @@ async function save() {
     await load()
   } finally { saving.value = false }
 }
+/**
+ * 按状态机推进投递状态。
+ *
+ * <p>进入 rejected 前要求二次确认，因为它是不可恢复的终态。</p>
+ */
 async function advance(record, status) {
   if (status === 'rejected') {
     await ElMessageBox.confirm('把这份投递标记为已结束？终态不能恢复到其他状态。', '确认结束', { type: 'warning' })
@@ -205,20 +238,24 @@ async function advance(record, status) {
   ElMessage.success(`已更新为${statusLabels[status]}`)
   await load()
 }
+/** 把目标状态转换成按钮文案。 */
 function transitionLabel(status) {
   return {
     applied: '标记已投递', exam: '进入笔试', interview: '进入面试', offer: '收到 Offer', rejected: '结束'
   }[status] || statusLabels[status]
 }
+/** 删除投递记录；只删除当前记录，不回溯删除历史面试。 */
 async function remove(record) {
   await ElMessageBox.confirm(`删除“${record.company} · ${record.position}”的投递记录？`, '删除投递', { type: 'warning' })
   await deliveryApi.remove(record.id)
   ElMessage.success('已删除')
   await load()
 }
+/** 从某条投递发起模拟面试，投递 ID 通过查询参数带入面试页。 */
 function startInterview(record) {
   router.push({ path: '/interviews', query: { deliveryId: record.id } })
 }
+/** 把剩余秒数转换成紧凑的倒计时文案。 */
 function countdown(seconds) {
   if (seconds <= 0) return '已到时间'
   const hours = Math.floor(seconds / 3600)
@@ -230,6 +267,7 @@ onMounted(load)
 </script>
 
 <style scoped>
+/* 统计条、六列看板与待办侧栏样式。 */
 .summary-strip { display: flex; gap: 10px; margin-bottom: 18px; overflow-x: auto; padding-bottom: 3px; }
 .summary-total { padding: 13px 18px; display: flex; align-items: center; gap: 14px; min-width: 235px; }
 .summary-total span { color: var(--muted); font-size: 11px; }

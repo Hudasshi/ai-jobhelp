@@ -11,6 +11,10 @@ import jakarta.validation.constraints.Size;
  *
  * <p>requestId 是面试内的幂等键：网络重试必须复用同一个 UUID，否则服务端会认为
  * 用户又提交了一次新点评并再次扣配额。</p>
+ *
+ * @param index     题目下标，从 0 开始，最多到 5
+ * @param answer    用户本题回答，最长 2000 字
+ * @param requestId 客户端生成的 UUID，用于识别重复提交
  */
 public record InterviewAnswerRequest(
         @NotNull(message = "题号不能为空")

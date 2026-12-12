@@ -22,18 +22,32 @@ public class AiCallLog {
 
     @TableId(value = "id", type = IdType.AUTO)
     private Long id;
+    /** 调用用户；注销后可为空。 */
     private Long userId;
+    /** AI 场景：resume_parse/diagnose/jd_parse 等。 */
     private String scene;
+    /** 实际使用的模型名。 */
     private String model;
+    /** 估算输入 token。 */
     private Integer promptTokens;
+    /** 估算输出 token。 */
     private Integer completionTokens;
+    /** 调用耗时毫秒。 */
     private Integer durationMs;
+    /** success/fail。 */
     private String status;
+    /** 是否降级为本地结果：1 是，0 否。 */
     private Integer degraded;
+    /** 估算成本。 */
     private BigDecimal costEstimate;
+    /** 配额幂等操作 ID。 */
     private String operationId;
+    /** 扣费自然日。 */
     private LocalDate quotaDate;
+    /** 扣费代次。 */
     private Long quotaGeneration;
+    /** 配额结算状态镜像。 */
     private String quotaState;
+    /** 调用时间。 */
     private LocalDateTime createdAt;
 }

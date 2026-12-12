@@ -18,8 +18,12 @@ public class SystemConfig {
 
     @TableId(value = "id", type = IdType.AUTO)
     private Long id;
+    /** 配置键，唯一。 */
     private String configKey;
+    /** 配置值，统一按字符串存储，由 ConfigService 转换类型。 */
     private String configValue;
+    /** 管理端展示说明和值域。 */
     private String remark;
+    /** 最近更新时间。 */
     private LocalDateTime updatedAt;
 }

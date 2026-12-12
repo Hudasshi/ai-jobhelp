@@ -1,0 +1,249 @@
+[
+  {
+    "name": "未登录 /api/user/profile",
+    "status": "PASS",
+    "evidence": {
+      "http": 401,
+      "code": 401
+    }
+  },
+  {
+    "name": "未登录 /api/ability",
+    "status": "PASS",
+    "evidence": {
+      "http": 401,
+      "code": 401
+    }
+  },
+  {
+    "name": "未登录 /api/resume/list",
+    "status": "PASS",
+    "evidence": {
+      "http": 401,
+      "code": 401
+    }
+  },
+  {
+    "name": "未登录 /api/diagnose/page",
+    "status": "PASS",
+    "evidence": {
+      "http": 401,
+      "code": 401
+    }
+  },
+  {
+    "name": "未登录 /api/delivery/list",
+    "status": "PASS",
+    "evidence": {
+      "http": 401,
+      "code": 401
+    }
+  },
+  {
+    "name": "未登录 /api/interview/list",
+    "status": "PASS",
+    "evidence": {
+      "http": 401,
+      "code": 401
+    }
+  },
+  {
+    "name": "未登录 /api/admin/stats",
+    "status": "PASS",
+    "evidence": {
+      "http": 401,
+      "code": 401
+    }
+  },
+  {
+    "name": "签名有效但已过期的 JWT 被拒绝",
+    "status": "PASS"
+  },
+  {
+    "name": "非法 JWT 被拒绝",
+    "status": "PASS"
+  },
+  {
+    "name": "普通用户不能访问管理端",
+    "status": "PASS"
+  },
+  {
+    "name": "参数边界 /api/auth/register",
+    "status": "PASS"
+  },
+  {
+    "name": "参数边界 /api/ability",
+    "status": "PASS"
+  },
+  {
+    "name": "参数边界 /api/resume/generate",
+    "status": "PASS"
+  },
+  {
+    "name": "参数边界 /api/delivery",
+    "status": "PASS"
+  },
+  {
+    "name": "参数边界 /api/interview/start",
+    "status": "PASS"
+  },
+  {
+    "name": "分页边界 /api/ability?page=0",
+    "status": "PASS"
+  },
+  {
+    "name": "分页边界 /api/resume/list?size=101",
+    "status": "PASS"
+  },
+  {
+    "name": "分页边界 /api/diagnose/page?page=0",
+    "status": "PASS"
+  },
+  {
+    "name": "分页边界 /api/interview/list?size=101",
+    "status": "PASS"
+  },
+  {
+    "name": "错误 JSON 请求为参数错误而非系统 500",
+    "status": "PASS"
+  },
+  {
+    "name": "跨用户读取 ability",
+    "status": "PASS"
+  },
+  {
+    "name": "跨用户读取 resume",
+    "status": "PASS"
+  },
+  {
+    "name": "跨用户读取 task",
+    "status": "PASS"
+  },
+  {
+    "name": "跨用户读取 delivery",
+    "status": "PASS"
+  },
+  {
+    "name": "跨用户读取 diagnose",
+    "status": "PASS"
+  },
+  {
+    "name": "跨用户读取 interview",
+    "status": "PASS"
+  },
+  {
+    "name": "跨用户写入 PUT /api/ability",
+    "status": "PASS"
+  },
+  {
+    "name": "跨用户写入 DELETE /api/ability/29",
+    "status": "PASS"
+  },
+  {
+    "name": "跨用户写入 DELETE /api/resume/18",
+    "status": "PASS"
+  },
+  {
+    "name": "跨用户写入 DELETE /api/delivery/13",
+    "status": "PASS"
+  },
+  {
+    "name": "跨用户写入 PUT /api/diagnose/6/items/29/adopt",
+    "status": "PASS"
+  },
+  {
+    "name": "跨用户写入 PUT /api/interview/7/archive",
+    "status": "PASS"
+  },
+  {
+    "name": "跨用户修改被拒后原数据不变",
+    "status": "PASS"
+  },
+  {
+    "name": "上传拒绝 不支持扩展名",
+    "status": "PASS"
+  },
+  {
+    "name": "上传拒绝 零字节文件",
+    "status": "PASS"
+  },
+  {
+    "name": "上传拒绝 缺失 file 部分",
+    "status": "PASS"
+  },
+  {
+    "name": "上传拒绝 超过 10MB",
+    "status": "PASS"
+  },
+  {
+    "name": "解析失败 空白内容 收敛状态并退款",
+    "status": "PASS",
+    "evidence": {
+      "taskId": 26,
+      "taskStatus": "FAIL",
+      "failReason": "未提取到有效简历文本；如果文件是扫描版 PDF 或图片，请上传可复制文字的 PDF/DOCX/TXT",
+      "resumeId": 19,
+      "resumeStatus": "failed",
+      "usedBefore": 3,
+      "usedAfter": 3
+    }
+  },
+  {
+    "name": "解析失败 损坏 PDF 收敛状态并退款",
+    "status": "PASS",
+    "evidence": {
+      "taskId": 27,
+      "taskStatus": "FAIL",
+      "failReason": "简历文件无法解析，请检查文件是否损坏",
+      "resumeId": 20,
+      "resumeStatus": "failed",
+      "usedBefore": 3,
+      "usedAfter": 3
+    }
+  },
+  {
+    "name": "解析失败 损坏 DOCX 收敛状态并退款",
+    "status": "PASS",
+    "evidence": {
+      "taskId": 28,
+      "taskStatus": "FAIL",
+      "failReason": "简历文件无法解析，请检查文件是否损坏",
+      "resumeId": 21,
+      "resumeStatus": "failed",
+      "usedBefore": 3,
+      "usedAfter": 3
+    }
+  },
+  {
+    "name": "无能力条目不能合成空白简历",
+    "status": "PASS"
+  },
+  {
+    "name": "非法配置批量更新不部分提交",
+    "status": "PASS"
+  },
+  {
+    "name": "禁用账号旧令牌立即失效，启用后恢复",
+    "status": "PASS"
+  },
+  {
+    "name": "注销并 SQL 核验清理 rv_owner_998cf7132a",
+    "status": "PASS",
+    "evidence": {
+      "userId": 10,
+      "associationCounts": "active_user\t0\nability_entry\t0\nuser_resume\t0\njob_target\t0\ndelivery_record\t0\nmock_interview_record\t0\nai_task\t0\nresume_diagnose_record\t0\nai_call_log\t0"
+    }
+  },
+  {
+    "name": "注销并 SQL 核验清理 rv_other_4a32e7ff2f",
+    "status": "PASS",
+    "evidence": {
+      "userId": 11,
+      "associationCounts": "active_user\t0\nability_entry\t0\nuser_resume\t0\njob_target\t0\ndelivery_record\t0\nmock_interview_record\t0\nai_task\t0\nresume_diagnose_record\t0\nai_call_log\t0"
+    }
+  },
+  {
+    "name": "全局配置保持原值",
+    "status": "PASS"
+  }
+]

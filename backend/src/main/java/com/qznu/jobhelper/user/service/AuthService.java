@@ -40,6 +40,10 @@ public class AuthService {
     private final AccountPurgeService accountPurgeService;
     private final Clock clock;
 
+    /**
+     * 认证服务依赖密码编码器、JWT、用户转换器和注销服务，
+     * 注册、登录和账号相关写操作都从这里统一编排。
+     */
     public AuthService(UserMapper userMapper,
                        PasswordEncoder passwordEncoder,
                        JwtUtil jwtUtil,
@@ -137,6 +141,7 @@ public class AuthService {
         return userConverter.toAuthData(user, token);
     }
 
+    /** 查询当前用户资料；账号不存在或已注销时返回 403。 */
     public Map<String, Object> profile(Long userId) {
         User user = userMapper.selectById(userId);
         if (user == null) {
@@ -145,6 +150,10 @@ public class AuthService {
         return userConverter.toProfile(user);
     }
 
+    /**
+     * 修改密码：先校验旧密码，再写入新的 BCrypt 哈希。
+     * 新密码不会以明文形式写入数据库或日志。
+     */
     @Transactional(rollbackFor = Exception.class)
     public void changePassword(Long userId, ChangePasswordRequest request) {
         User user = userMapper.selectById(userId);
@@ -160,6 +169,7 @@ public class AuthService {
         }
     }
 
+    /** 账号注销入口；用户名二次确认和全部清理事务交给 AccountPurgeService。 */
     public Map<String, Object> deleteOwnData(Long userId, String username, String ip) {
         return accountPurgeService.purge(userId, username, ip);
     }

@@ -18,6 +18,9 @@ import java.io.IOException;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 public class UserContextFilter extends OncePerRequestFilter {
 
+    /**
+     * 使用 finally 保证异常、短路响应和正常返回三条路径都会清理上下文。
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,

@@ -17,6 +17,12 @@ import java.util.concurrent.Executor;
 @EnableAsync
 public class AsyncConfig {
 
+    /**
+     * AI 任务专用线程池。
+     *
+     * <p>核心线程 4、最大线程 8、队列 200，用于限制同一时刻的外部模型调用数量。
+     * 关闭时等待最多 10 秒，尽量让已接收的任务完成或进入可补偿状态。</p>
+     */
     @Bean(name = "taskExecutor")
     public Executor taskExecutor() {
         ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();

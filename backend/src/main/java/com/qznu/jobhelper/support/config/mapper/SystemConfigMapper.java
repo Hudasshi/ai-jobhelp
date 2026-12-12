@@ -12,6 +12,9 @@ import org.apache.ibatis.annotations.Update;
 @Mapper
 public interface SystemConfigMapper extends BaseMapper<SystemConfig> {
 
+    /**
+     * 按 config_key 唯一键插入或更新配置，避免并发保存产生重复键。
+     */
     @Insert("""
             INSERT INTO system_config (config_key, config_value, remark)
             VALUES (#{configKey}, #{configValue}, #{remark})
@@ -22,6 +25,7 @@ public interface SystemConfigMapper extends BaseMapper<SystemConfig> {
             """)
     int upsert(SystemConfig config);
 
+    /** 单键更新，主要供配置初始化或运维脚本调用。 */
     @Update("""
             UPDATE system_config
             SET config_value = #{value}, updated_at = NOW()

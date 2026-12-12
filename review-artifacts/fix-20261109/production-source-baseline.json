@@ -1,0 +1,506 @@
+﻿[
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\JobHelperApplication.java",
+        "SHA256":  "DCAE75E5C823256D3A9707C5E206E8FC9395B423BD3AC2BB7CA76BE9E4E07DCE"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\ability\\controller\\AbilityController.java",
+        "SHA256":  "6A7B432B9A4DF81EB21A141E779C16A03ECACBBF03C05AB6757E8FA57182ACA6"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\ability\\dto\\AbilityRequest.java",
+        "SHA256":  "D58C36E350CED4AFF9E3A9E69C7363D8BD0737D33E3A2939D2B4C99BF210F2D5"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\ability\\dto\\EnabledRequest.java",
+        "SHA256":  "9FE42B13F13681E33CE6AD855FB9597AFA6B270CC295CA284838A7C59EF06069"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\ability\\entity\\AbilityEntry.java",
+        "SHA256":  "1DA1F56E3E58AE83136CB5D67E6159F7E1249FA55A7E04E6961ED0BA6F2FE06D"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\ability\\mapper\\AbilityEntryMapper.java",
+        "SHA256":  "F507BDFB6E60526C523DB078D9C09289E37E60376E0A973DFB22C82B31BFE4E9"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\ability\\service\\AbilityFieldContract.java",
+        "SHA256":  "BF5D7626C4CE0957190A7A68124E073D9EFEF8B7DC2B6CCC49863DBFF80655DB"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\ability\\service\\AbilityService.java",
+        "SHA256":  "76CB41069D7A65E9DC51956F0BBA80849F60552D290B75EB2EF2AB1C70F0C393"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\admin\\controller\\AdminController.java",
+        "SHA256":  "A2DCC63868846C05CB73B1B98AFFDE2C71793D350FF7028B8D70229A804BA8EA"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\admin\\controller\\DevAiController.java",
+        "SHA256":  "F25598180ECAA28C7F9FE8680FD22BF79DBB41F9E8A4BCAFA1E9A466E7669E69"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\admin\\dto\\ConfigItem.java",
+        "SHA256":  "FA3E295D7B176D4E4B4BE9046DB5BC7BBAA0BFC7408C90DA895DBF07F3BD3A72"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\admin\\dto\\ConfigUpdateRequest.java",
+        "SHA256":  "E5FBDA6475392C242DAD6C30B1EB9C2FB29BA8BB46FB2B79D31C790F54325859"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\admin\\dto\\DevAiTestRequest.java",
+        "SHA256":  "A8F10B5C171F8D626D1D480855CC6E79E7DD381A0A7C83B6F9FB0B133E1BF7D7"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\admin\\dto\\QuotaOverrideRequest.java",
+        "SHA256":  "29B76974C66CD3CC2C7F62F333BA701B28454F4B3ED7186786BA1F08479DD3CA"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\admin\\dto\\UserStatusRequest.java",
+        "SHA256":  "57F0518443E8C1E26E9BA33B0C6A4A53971A5D44BF12EEA7B255A9AEA5D843ED"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\admin\\service\\AdminService.java",
+        "SHA256":  "204447B80231D896FE2071B6178FF0481984968CBAF2505A004C8B9F60E801B3"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\concurrent\\UserOperationCoordinator.java",
+        "SHA256":  "01C9958F9338D2343AA171CD7FAEBA1C61D46C323DB8219B4EC49D85F0356E31"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\config\\AsyncConfig.java",
+        "SHA256":  "58C054E2A7455C2641EE7D1636C5412F5AC0BC18BD33F46DB001E40683EB31FE"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\config\\CommonBeanConfig.java",
+        "SHA256":  "E921A4A1FEAF893178892F959821F1EA33D97A763BC3FDCF74B16598DEB2D100"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\config\\JacksonConfig.java",
+        "SHA256":  "5253CE4BB425F3B3C450FDDCC9C9C3EA3DC11E8E45999A2A73EFD1CECC07DEF7"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\exception\\AuthException.java",
+        "SHA256":  "8C3B679FA4B0CEA4BD30854478E1075D13C40FEED2231973AC7D742D7BBA0B8F"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\exception\\BizException.java",
+        "SHA256":  "41EACD6E2A7F7FA583F5C389F374581CF22B13A71D601D2116CBAB8459920F6D"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\exception\\ForbiddenException.java",
+        "SHA256":  "9DC438D3B6C54A7B2798C02A5BC70291DEE33D8C7B4774D66E64F11867F448EA"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\exception\\GlobalExceptionHandler.java",
+        "SHA256":  "3FFB434C0BBAAE889C5AF1AC6F78A784A95B013DEC0A95D7FC6984A320BFDBB2"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\result\\PageResult.java",
+        "SHA256":  "55977AF451EA2D9D52792D8F5E6923C5A75A5CE59AD1CF04E6772D5859EC3303"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\result\\Result.java",
+        "SHA256":  "090A2038E09BFA22B626FFA8101BFF11EB470F6925E7546FA066CB4744980920"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\util\\JsonUtils.java",
+        "SHA256":  "9C0DD68634C73BFAE6D30C2F41A36B462AB248E6DFD63304FE2E7E45A1196541"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\web\\AdminInterceptor.java",
+        "SHA256":  "C176B5B91C79B6062D823D9E005984A622CED9CE486129685B13276A0A5213D8"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\web\\JwtInterceptor.java",
+        "SHA256":  "30DF85273A8CD49492064535969FCD794D06313D7801C16C622FE989D992E39B"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\web\\JwtPrincipal.java",
+        "SHA256":  "4F6A3A11906FB4DC61E69DF8D1EAAFF9D4635C5A425D3FB7D1380578B924801D"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\web\\JwtUtil.java",
+        "SHA256":  "F55A8654E22AAD0E4329D6E6BC0F6733E35FEBC363979D0BF247815CCDE8AD28"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\web\\RequestUtils.java",
+        "SHA256":  "1CA56B5058787DE80020C41BE654EC61DFBF0963DE0620052CD28A586A176359"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\web\\UserContext.java",
+        "SHA256":  "979B1900F32A1055849824EF437F8BFDD368F0E912D92DF7602E8DA0AA146AF2"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\web\\UserContextData.java",
+        "SHA256":  "0C28C8DFC5653F3730A535356A239F0F41DF22D794D333B01FDE756556CE6AEA"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\web\\UserContextFilter.java",
+        "SHA256":  "480C7650199FD07D78D1A0EC35312E488497F01B8265AE00F065A1C974D46FD4"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\common\\web\\WebConfig.java",
+        "SHA256":  "57A86674AD3B86D8977266DDD9EAAC8DC0EC85F1FA4F47F295F1D65F712ACD7D"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\delivery\\controller\\DeliveryController.java",
+        "SHA256":  "6FF9879C95490C9DB60A0F5D5931B9D97E93D077B7D217581F70A8FAED22F54C"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\delivery\\dto\\CreateDeliveryRequest.java",
+        "SHA256":  "E592A3D9B1649BBE3FF4FDC1952B5B6EA189986053686DE02DABEF10CAE91756"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\delivery\\dto\\DeliveryStatusRequest.java",
+        "SHA256":  "57883A322CF93214113C58F844BD627C62AB107E8ED2B74E929D59722064B3ED"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\delivery\\dto\\ParseJobDescriptionRequest.java",
+        "SHA256":  "F805F33588EF5FEE5065E33958ECD9C86C4F35231F12DB7ECD1CA0CCAA49F101"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\delivery\\dto\\UpdateDeliveryRequest.java",
+        "SHA256":  "8BD809D6A21BC92254A77108425C8E9DD2FE306F2BBD3470653B38E02C999053"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\delivery\\entity\\DeliveryRecord.java",
+        "SHA256":  "F2A03A923117C7E6DA9117007454E3A50BFBB4F71DD263084ED7A66D3A06652B"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\delivery\\entity\\JobTarget.java",
+        "SHA256":  "87F4AE5B8589DE6635A8555ED726A2C391A5AB594F028F42B0F37B8A11B2DA63"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\delivery\\mapper\\DeliveryRecordMapper.java",
+        "SHA256":  "85D454072D6C4D9F4D4B720C9ED1C689409CDAB2BBA81780BDB72A32770839ED"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\delivery\\mapper\\JobTargetMapper.java",
+        "SHA256":  "46EC0AC3A107685C169F1B9528231F867785A178887976B5355BD96F8410D8B0"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\delivery\\service\\DeliveryService.java",
+        "SHA256":  "71DB8085D38D836BF2F5D16776B4D48CD10F42115B2D5EEBF7F3CE6BE3CA71CC"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\diagnosis\\controller\\DiagnosisController.java",
+        "SHA256":  "E56849F5408BC3749CA91DC352D7F970BA26DA01543CA3CC01311680928BC8C3"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\diagnosis\\dto\\AdoptRequest.java",
+        "SHA256":  "921FD96A35EA044A7C419F29DF59F4EDF89C2115067FC62F1626D97B456E9751"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\diagnosis\\dto\\CreateDiagnosisRequest.java",
+        "SHA256":  "D6CA4105DE4EB564F64CCC0A13B3108B3BE6A7121D1D0CB980A8FD200FF0E53E"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\diagnosis\\entity\\ResumeDiagnoseRecord.java",
+        "SHA256":  "8E7B08E4758B5C1875CCE2EB8E30D03A55BCCA3CB1DC08CE6F25FCA641C8A7AA"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\diagnosis\\mapper\\ResumeDiagnoseRecordMapper.java",
+        "SHA256":  "A342E81D40F32E3364946AB0A04B7161255349D399EF4B4E6E820DF9341C06C5"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\diagnosis\\service\\DiagnosisService.java",
+        "SHA256":  "D07D7B4A9E8FAD1D672011C255D1A1D581F954546F2C0E7A5C4A82B34D369C9E"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\interview\\controller\\InterviewController.java",
+        "SHA256":  "CD11F16C78B5D706EDA63D53F73541E17F78AFA9608A45326F669D3ECD74841A"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\interview\\dto\\InterviewAnswerRequest.java",
+        "SHA256":  "2CF4EB9BB7EAAD449541ADA384A2ED755E27E84F6D9CEF50FF7629AB0B8BF501"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\interview\\dto\\StartInterviewRequest.java",
+        "SHA256":  "F36A30D8B6DFB7D96A9932B3C3D6F72B302029A512F8031B1B1DA5D19836008A"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\interview\\entity\\MockInterviewRecord.java",
+        "SHA256":  "86A591B26755E7BF67153341BB88820621048CF107135F44042030758E6812A6"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\interview\\mapper\\MockInterviewRecordMapper.java",
+        "SHA256":  "F7E66C9B346106A12A83C9C9595B83907BC844FBD5A541159B2E5999202FD6C4"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\interview\\service\\InterviewService.java",
+        "SHA256":  "04E6D2EE7C9D201B7CDE8550DD52DB4521D437696A56B8C00B957873DE75A452"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\resume\\controller\\ResumeController.java",
+        "SHA256":  "FF7389230EB4B1346355BF114EAC43A487EBBDD46B289432A3ECCF7810FF05D1"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\resume\\dto\\GenerateResumeRequest.java",
+        "SHA256":  "ED25C18F7B8716D859C37106E4A5BEA6ED308674017AFE04A4DA884C5F2F5DCE"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\resume\\dto\\ResumeSaveRequest.java",
+        "SHA256":  "C2BA49246DDAA5D15714865F5F64C6EAD7842E55DFAB4863950504AFE6DFCA81"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\resume\\entity\\UserResume.java",
+        "SHA256":  "EA2D2F8A46456A014DCBFE14F454BFE1C51BA19CD0A48C3CFBBC8514A61F95C5"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\resume\\mapper\\UserResumeMapper.java",
+        "SHA256":  "85E86023649EB4489D191FCA33F84F503B9017F5D4F9C2E775073D577FABBD49"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\resume\\service\\ResumeService.java",
+        "SHA256":  "06D728DF7859E20FCE91768B30E6EEACB3F0952E6C66F1F61D83E6F7650B9DBD"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\support\\config\\ConfigService.java",
+        "SHA256":  "0BFCD3F0D81205B615E550A641C025DE143DF3ABBF6D62D6532DE67CF5A902F6"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\support\\config\\entity\\SystemConfig.java",
+        "SHA256":  "2416C6D6F7C28930542AABCF36729C36A925C8EA8D38A3F81B47FE358627FD21"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\support\\config\\mapper\\SystemConfigMapper.java",
+        "SHA256":  "8D821C1B52A5B87C31199721B5EB5CE070B9B27D333629F714AE0629C96BD25F"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\support\\file\\FileStorage.java",
+        "SHA256":  "50C84A6F53D4E813B7F6A771202BF9209B8B79CC18553B4D046EAEA024CBB922"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\support\\file\\TextExtractor.java",
+        "SHA256":  "A7092CA9BEF08ADE11D597EA289F5674A54CB002F926AFD574D9250DFA74DDCB"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\support\\log\\SystemLogService.java",
+        "SHA256":  "7494F3469D2E3B6D2FEA559E990738CE880C3FB19096D3B9AE8003CBAA738C4C"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\support\\log\\entity\\SystemLog.java",
+        "SHA256":  "A5554A0C75F67C27C8FA4A66C18EC17CD511BE0D1DF7F59C0A5721ACA0D77CFC"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\support\\log\\mapper\\SystemLogMapper.java",
+        "SHA256":  "C327A7CABB503252274186C6FB2E9E97BB045ABAF238E184FFDB3A80F0BB258D"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\support\\quota\\QuotaController.java",
+        "SHA256":  "3387370D8983B056FEEF8BFB01DFC9E54C68EA842D17CDAA5F5180C705EDE72B"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\support\\quota\\QuotaService.java",
+        "SHA256":  "8D7945B99139383349271F5A1326B8294028E537AC19A376504F8AEC31B1C890"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\task\\AiGateway.java",
+        "SHA256":  "B7CD293DAB2EF9AC4D17C457256A8A511353000CE1035BB0C31615F3AB855AB6"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\task\\AiJsonParser.java",
+        "SHA256":  "C0C8FE9D74881EB276D8106E1A2D7B230F3145F3CD05A2002727CE3F52B653A4"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\task\\AiUsageGuard.java",
+        "SHA256":  "60DEF7BFFDFBB469D2CA9FEBE1708374720277B2B70338DAC58D1703D5C443FC"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\task\\TaskController.java",
+        "SHA256":  "39FBFE4B7DF527BD5C97627DBE8850866B9D90E847085CACC97C52EE4514A261"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\task\\TaskMaintenanceJob.java",
+        "SHA256":  "E634B7A37316FEF145FA70105383E8226D053E7595E6026DC669A74153ABC9D3"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\task\\TaskService.java",
+        "SHA256":  "11879977B5E6319BBE18E3C33D898C112DFCC4D7E90AE14C2A9FA0512022E5E9"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\task\\entity\\AiCallLog.java",
+        "SHA256":  "CE67671DFF6F9F04C0282D38AA64DC28B4090ED94B89047D7302E7733A44ABD8"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\task\\entity\\AiTask.java",
+        "SHA256":  "2E217BF5B4897C1F9912F4D64F9F176EAF680DFFFB5633A94A40549E2045A21D"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\task\\mapper\\AiCallLogMapper.java",
+        "SHA256":  "077F7711569C14E33A732F8AA663E6311C37D1B5F857BB9F7314A7775DDE5CAB"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\task\\mapper\\AiTaskMapper.java",
+        "SHA256":  "730A6E07C5D554BCE6DFFBE4A0640286750E75C8CC69C9E374BA118103282F5C"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\user\\controller\\AuthController.java",
+        "SHA256":  "ADB020FF65532161C9692EECD214051C21DFDDB3F52BF327C82F4600342605F5"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\user\\controller\\DashboardController.java",
+        "SHA256":  "CC288AABB6433B6B9ABD7E57319665C948F7318FE4AD126DC48975A64D9C8BDE"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\user\\controller\\UserController.java",
+        "SHA256":  "186C2FD0804E52FE76F1C21DBE2935DFE959DC05C695C956DE77638A79D7A84B"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\user\\converter\\UserConverter.java",
+        "SHA256":  "649E4075D41417D63CA664CBFE4921A6170CC65BC4ACC69112C44C0E3EB1F12E"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\user\\dto\\ChangePasswordRequest.java",
+        "SHA256":  "5840D6AE5CE989BA47CD9139B3A5E4654800065A5173DA11384565AA7F8C3021"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\user\\dto\\DeleteOwnDataRequest.java",
+        "SHA256":  "C78CFE11BF98CA45BF9A268959EF4A3EA934F690A132962A888C3290423803DC"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\user\\dto\\LoginRequest.java",
+        "SHA256":  "595A2D4808A6D5FFDED2F06382FB4FC5EDE25B21AFAFDA2AEE01063FB3549B71"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\user\\dto\\RegisterRequest.java",
+        "SHA256":  "9A703FF236D194F7B37F7B446E949937A96FC90310E4F4D7E2EB46336D16D9B9"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\user\\entity\\User.java",
+        "SHA256":  "92753D3F3EB622FC72D19A82C84E4DBF40F3D950FBD630009B33D59D598ECB35"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\user\\mapper\\UserMapper.java",
+        "SHA256":  "A2BA157270F195B9AE2589BDAFA990463AF5F82C6B9063DCE7E245E6C32AAD71"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\user\\service\\AccountPurgeService.java",
+        "SHA256":  "53FF5908D9BCE559569E764003EE790AAEE47ACD8AEC5F247F975D1F6CDC6E9B"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\user\\service\\AuthService.java",
+        "SHA256":  "D7D4D69701C458AE2F819654427A9B4E8FF4259A4CCA75B7F29C7DC1A923EDF8"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\user\\service\\DashboardService.java",
+        "SHA256":  "2511BEA570437F8FB5D3707B2B5801C3B964C671DCCDB77B1E295931125722B2"
+    },
+    {
+        "Path":  "backend\\src\\main\\java\\com\\qznu\\jobhelper\\user\\vo\\AuthData.java",
+        "SHA256":  "40E2B8422E0D15DFB05CEF23C005C4F1E7D8999BB18E8F7605333B3E6863E3D7"
+    },
+    {
+        "Path":  "backend\\src\\main\\resources\\application.yml",
+        "SHA256":  "80686C0D52699B17F9B18EF8D01A68D878828BED31B12803EF15F5BDF25D89D3"
+    },
+    {
+        "Path":  "frontend\\src\\App.vue",
+        "SHA256":  "51F930341A205B7067F99F338ABC730750EE8D01A55432C3D4A8F1250388CD6B"
+    },
+    {
+        "Path":  "frontend\\src\\main.js",
+        "SHA256":  "3A4715E463E5EB5551F908F052F1AED392709C3197505E43EAF857A19EE84987"
+    },
+    {
+        "Path":  "frontend\\src\\api\\http.js",
+        "SHA256":  "0D0A8FDC244AC799A8AD6B5ADE5A7B11055371E744B864A6B81B49999EC3C0EB"
+    },
+    {
+        "Path":  "frontend\\src\\api\\index.js",
+        "SHA256":  "DA98C615EA28E0B85CB9232CD814FDD0DFF017D6452331BBE34EECB84C39B004"
+    },
+    {
+        "Path":  "frontend\\src\\components\\MarkdownPreview.vue",
+        "SHA256":  "7A8F99675C9699A4C78DA2F826128A10D8FE10D957D07FB12361B838D93AE21A"
+    },
+    {
+        "Path":  "frontend\\src\\layouts\\MainLayout.vue",
+        "SHA256":  "0933B45DA2069885E71C09B1B62B503180C998B12060093E8B0DBAB69F34583F"
+    },
+    {
+        "Path":  "frontend\\src\\router\\index.js",
+        "SHA256":  "38745D117B2A42511EE116336A7A7B8E1B69E1317634C97EDD0658DBC76D0DAF"
+    },
+    {
+        "Path":  "frontend\\src\\stores\\auth.js",
+        "SHA256":  "30654FE1AF5161946648EE8A802DB083D958CA517579FE23B2191858167061FA"
+    },
+    {
+        "Path":  "frontend\\src\\styles\\main.css",
+        "SHA256":  "35FD18DA104865BC1E7EF0662C89C5ED8C233A75812B891C87D53E878795FC97"
+    },
+    {
+        "Path":  "frontend\\src\\utils\\format.js",
+        "SHA256":  "F85717518C8705D1728ACFE23211C355336F8BECF81CB9D30A03BC93E632FB22"
+    },
+    {
+        "Path":  "frontend\\src\\utils\\poll.js",
+        "SHA256":  "5E25648AF628059A92EDEAE5A7C1F25841EDB8FBF254F0565625070A537D7EEB"
+    },
+    {
+        "Path":  "frontend\\src\\views\\AbilityView.vue",
+        "SHA256":  "41D9755F6FBB662BC28D64AD3C7D4E44CB6B0128374D323F9ED2485277635296"
+    },
+    {
+        "Path":  "frontend\\src\\views\\DashboardView.vue",
+        "SHA256":  "D203B7788A0A728283A741DC0149A823FB87D5C7DDFE718D3D573D079604F66C"
+    },
+    {
+        "Path":  "frontend\\src\\views\\DeliveryView.vue",
+        "SHA256":  "B21CDEB97BBE41A2335743C63AEA799165140A652D3B7272F31574C088D81084"
+    },
+    {
+        "Path":  "frontend\\src\\views\\DiagnosisView.vue",
+        "SHA256":  "04B459A5F174422DCBCFD16FD906D89742B4B9EDC8494A907868AEB36B51C920"
+    },
+    {
+        "Path":  "frontend\\src\\views\\InterviewDetailView.vue",
+        "SHA256":  "E6EDD46DC2A0F0460C208F49E10B5F0CA266259FDE8EB725AD6F3BC68B9C5549"
+    },
+    {
+        "Path":  "frontend\\src\\views\\InterviewListView.vue",
+        "SHA256":  "EF03B0C0D020EAD04244F66850825A474439F5D562F407BF78D1554BAF4B82ED"
+    },
+    {
+        "Path":  "frontend\\src\\views\\LoginView.vue",
+        "SHA256":  "2B1B9EF403BBB53380A3F21DE03D027EED585FDDF7A0B790E1969E5F1D1ED789"
+    },
+    {
+        "Path":  "frontend\\src\\views\\ProfileView.vue",
+        "SHA256":  "B67B051B4682930DD2E28000BAA7E1032C26A0E9BAB4F02BE837352880C54BB1"
+    },
+    {
+        "Path":  "frontend\\src\\views\\RegisterView.vue",
+        "SHA256":  "E50DEF8C50C3237263DA2866A9EA145D6AD8EEB0328496593E483657FE2C6D6B"
+    },
+    {
+        "Path":  "frontend\\src\\views\\ResumeView.vue",
+        "SHA256":  "C5DA8DF63C7D3D9037A048EDAFBBADEA4F3293B42588660B2EF799E2D345EE0E"
+    },
+    {
+        "Path":  "frontend\\src\\views\\admin\\AdminAiLogsView.vue",
+        "SHA256":  "96FAAD5E9C74922B29CB5EDC8771729F4E8936A8E13B9B1EA6544105F55E0C0A"
+    },
+    {
+        "Path":  "frontend\\src\\views\\admin\\AdminConfigsView.vue",
+        "SHA256":  "17F17D2CD92933DFB263FAB5D7819C54160E408FF8C918D48748A91FBFB65737"
+    },
+    {
+        "Path":  "frontend\\src\\views\\admin\\AdminDiagnosesView.vue",
+        "SHA256":  "9267C25CBC90DA763AFEDF8911B9D81ABFA291DA248D7C8D6BBB96913655CBD6"
+    },
+    {
+        "Path":  "frontend\\src\\views\\admin\\AdminStatsView.vue",
+        "SHA256":  "48B3D2290662011224C2880E84CD99E5A787587E05D9A470841AB9A3F84BE1BD"
+    },
+    {
+        "Path":  "frontend\\src\\views\\admin\\AdminSystemLogsView.vue",
+        "SHA256":  "D2801A29023DC6D4BE93B387C95D7B383EBCE2C272E586823F95EDCDE0AC55D8"
+    },
+    {
+        "Path":  "frontend\\src\\views\\admin\\AdminUsersView.vue",
+        "SHA256":  "7203B76D99614919C80E4BBA9591825DA6F31E3BFD4CBBD4EEB8B0017456C8FF"
+    }
+]

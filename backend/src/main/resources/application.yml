@@ -63,6 +63,14 @@ file:
   # 默认写到后端工作目录下的 uploads/resume，避免首次运行还需要手工建 D 盘目录。
   upload-dir: "${FILE_UPLOAD_DIR:./uploads/resume}"
 
+# 维护作业开关。测试环境通过 properties 显式关闭，避免定时任务干扰断言。
+app:
+  maintenance:
+    enabled: ${APP_MAINTENANCE_ENABLED:true}
+    timeout-interval-ms: ${APP_MAINTENANCE_TIMEOUT_MS:60000}
+    refund-interval-ms: ${APP_MAINTENANCE_REFUND_MS:60000}
+    daily-cron: ${APP_MAINTENANCE_DAILY_CRON:0 0 3 * * ?}
+
 mybatis-plus:
   configuration:
     # 数据库 snake_case 自动映射到 Java camelCase。

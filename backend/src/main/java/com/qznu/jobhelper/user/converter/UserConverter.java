@@ -13,10 +13,16 @@ import java.util.Map;
 @Component
 public class UserConverter {
 
+    /**
+     * 构造登录响应。只返回 Token、昵称和角色，避免把实体中的密码哈希带出。
+     */
     public AuthData toAuthData(User user, String token) {
         return new AuthData(token, user.getNickname(), user.getRole());
     }
 
+    /**
+     * 将用户实体转换为个人中心响应白名单字段。
+     */
     public Map<String, Object> toProfile(User user) {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("id", user.getId());

@@ -19,10 +19,15 @@ public class JsonUtils {
 
     private final ObjectMapper objectMapper;
 
+    /** 注入 Spring 已配置好的 ObjectMapper，复用日期格式等全局规则。 */
     public JsonUtils(ObjectMapper objectMapper) {
         this.objectMapper = objectMapper;
     }
 
+    /**
+     * 将对象序列化为数据库中的 JSON 文本。序列化失败属于程序错误，
+     * 直接抛出 IllegalStateException，避免写入半截 JSON。
+     */
     public String write(Object value) {
         try {
             return objectMapper.writeValueAsString(value);
@@ -31,6 +36,10 @@ public class JsonUtils {
         }
     }
 
+    /**
+     * 读取 JSON 数组。历史数据为空或格式损坏时返回空列表，
+     * 让列表页面仍能展示其他正常数据。
+     */
     public List<Map<String, Object>> readList(String json) {
         if (json == null || json.isBlank()) {
             return Collections.emptyList();
@@ -43,6 +52,9 @@ public class JsonUtils {
         }
     }
 
+    /**
+     * 读取 JSON 对象。空值或损坏数据返回空 Map，调用方可继续使用 get 判断字段。
+     */
     public Map<String, Object> readMap(String json) {
         if (json == null || json.isBlank()) {
             return Collections.emptyMap();
@@ -55,6 +67,10 @@ public class JsonUtils {
         }
     }
 
+    /**
+     * 按指定类型读取 JSON。该路径用于必须成功解析的业务数据，
+     * 因此解析失败会抛异常而不是静默返回 null。
+     */
     public <T> T read(String json, Class<T> type) {
         if (json == null || json.isBlank()) {
             return null;

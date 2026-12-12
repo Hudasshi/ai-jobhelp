@@ -1,4 +1,5 @@
 <template>
+  <!-- 管理端 AI 调用日志：只展示调用元数据，不展示 Prompt 或模型正文。 -->
   <div class="page">
     <div class="page-head">
       <div>
@@ -7,6 +8,7 @@
       </div>
     </div>
 
+    <!-- 场景、状态和日期范围可组合筛选。 -->
     <div class="panel filter-bar">
       <el-select v-model="filters.scene" clearable placeholder="全部场景">
         <el-option v-for="item in scenes" :key="item.value" :label="item.label" :value="item.value" />
@@ -26,6 +28,7 @@
       <el-button @click="reset">重置</el-button>
     </div>
 
+    <!-- Token、耗时和成本均为统计字段，不包含用户隐私正文。 -->
     <div class="panel table-panel">
       <el-table :data="records" v-loading="loading" row-key="id">
         <el-table-column prop="createdAt" label="调用时间" width="170" />
@@ -88,11 +91,14 @@ const scenes = [
 
 const records = ref([])
 const total = ref(0)
+// 管理端日志统一每页 10 条。
 const page = ref(1)
 const size = 10
 const loading = ref(false)
+// 空字符串表示该筛选维度未启用。
 const filters = reactive({ scene: '', status: '', dateRange: [] })
 
+/** 把后端场景标识转换为运营可读标签。 */
 const sceneLabel = (value) => scenes.find((item) => item.value === value)?.label || value
 
 /**
@@ -122,11 +128,13 @@ async function load() {
   }
 }
 
+/** 查询时回到第一页，避免筛选结果少于当前页容量时出现空白页。 */
 function search() {
   page.value = 1
   load()
 }
 
+/** 重置筛选条件并立即查询。 */
 function reset() {
   Object.assign(filters, { scene: '', status: '', dateRange: [] })
   search()
@@ -136,6 +144,7 @@ onMounted(load)
 </script>
 
 <style scoped>
+/* AI 日志筛选栏、状态标签和表格单元格样式。 */
 .filter-bar { display: flex; flex-wrap: wrap; gap: 10px; padding: 15px 17px; margin-bottom: 16px; }
 .filter-bar .el-select { width: 150px; }
 .table-panel { padding: 5px 17px 13px; }

@@ -1,0 +1,7 @@
+﻿{
+    "Schema":  "ai_jobs_review_20261109_1900",
+    "DatabaseHost":  "127.0.0.1:3306",
+    "Redis":  "127.0.0.1:6389/0",
+    "AiMode":  "always",
+    "CreatedAt":  "2026-11-09T20:49:58.7047334+08:00"
+}

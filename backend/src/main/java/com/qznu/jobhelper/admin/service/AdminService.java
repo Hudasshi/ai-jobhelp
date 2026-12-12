@@ -5,6 +5,7 @@ import com.qznu.jobhelper.admin.dto.ConfigItem;
 import com.qznu.jobhelper.admin.dto.ConfigUpdateRequest;
 import com.qznu.jobhelper.admin.dto.QuotaOverrideRequest;
 import com.qznu.jobhelper.admin.dto.UserStatusRequest;
+import com.qznu.jobhelper.common.concurrent.UserOperationCoordinator;
 import com.qznu.jobhelper.common.exception.BizException;
 import com.qznu.jobhelper.common.exception.ForbiddenException;
 import com.qznu.jobhelper.diagnosis.entity.ResumeDiagnoseRecord;
@@ -18,9 +19,12 @@ import com.qznu.jobhelper.task.entity.AiCallLog;
 import com.qznu.jobhelper.task.mapper.AiCallLogMapper;
 import com.qznu.jobhelper.user.entity.User;
 import com.qznu.jobhelper.user.mapper.UserMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -45,6 +49,7 @@ import java.util.Set;
  * 回滚已完成的业务操作，这是治理日志与业务事务的明确边界。</p>
  */
 @Service
+@Slf4j
 public class AdminService {
 
     private static final Set<String> USER_FILTERS = Set.of("normal", "disabled", "deleted");
@@ -70,8 +75,16 @@ public class AdminService {
     private final ConfigService configService;
     private final QuotaService quotaService;
     private final SystemLogService systemLogService;
+    private final UserOperationCoordinator coordinator;
+    private final TransactionTemplate transactionTemplate;
     private final Clock clock;
 
+    /**
+     * 管理端跨模块服务。
+     *
+     * <p>聚合统计使用 JdbcTemplate 做只读查询，用户/诊断/配额等写操作仍走
+     * 明确的 Mapper 和业务服务；这样既避免为报表复制实体，又保留事务边界。</p>
+     */
     public AdminService(JdbcTemplate jdbcTemplate,
                         UserMapper userMapper,
                         ResumeDiagnoseRecordMapper diagnoseMapper,
@@ -80,6 +93,8 @@ public class AdminService {
                         ConfigService configService,
                         QuotaService quotaService,
                         SystemLogService systemLogService,
+                        UserOperationCoordinator coordinator,
+                        PlatformTransactionManager transactionManager,
                         Clock clock) {
         this.jdbcTemplate = jdbcTemplate;
         this.userMapper = userMapper;
@@ -89,6 +104,8 @@ public class AdminService {
         this.configService = configService;
         this.quotaService = quotaService;
         this.systemLogService = systemLogService;
+        this.coordinator = coordinator;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.clock = clock;
     }
 
@@ -169,6 +186,12 @@ public class AdminService {
         return data;
     }
 
+    /**
+     * 分页查询用户并实时拼接每人今日配额。
+     *
+     * <p>用户表只返回脱敏白名单字段，配额通过 QuotaService 实时读取，
+     * 不使用可能过期的报表快照。</p>
+     */
     public Map<String, Object> pageUsers(String keyword, String displayStatus,
                                          LocalDate startDate, LocalDate endDate,
                                          long page, long size) {
@@ -210,6 +233,7 @@ public class AdminService {
         return page(records, total == null ? 0 : total, page, size);
     }
 
+    /** 查询用户详情、今日配额和最近三条诊断摘要。 */
     public Map<String, Object> userDetail(Long id) {
         User user = userMapper.selectAnyById(id);
         if (user == null) {
@@ -233,32 +257,51 @@ public class AdminService {
         return data;
     }
 
-    @Transactional(rollbackFor = Exception.class)
+    /**
+     * 调整单个用户每日配额上限。
+     *
+     * <p>这里只更新 quota_override，不递增代次、不删除 Redis 计数，
+     * 因此用户当天已用次数会保留；调整完成后重新读取真实配额快照。</p>
+     */
     public Map<String, Object> adjustQuota(Long adminId, Long targetId,
                                            QuotaOverrideRequest request, String ip) {
-        User target = userMapper.selectAnyById(targetId);
-        if (target == null || Integer.valueOf(1).equals(target.getDeleted())) {
-            throw BizException.notFound("用户不存在");
-        }
-        LocalDateTime now = LocalDateTime.now(clock);
-        int changed = userMapper.updateQuotaOverride(targetId, request.override(), now);
-        if (changed == 0) {
-            throw BizException.notFound("用户不存在");
-        }
-        User updated = userMapper.selectAnyById(targetId);
-        quotaService.resetToday(targetId);
-        audit(adminId, "quota_adjust",
-                "targetUserId=" + targetId + ",override=" + request.override()
-                        + ",generation=" + updated.getQuotaGeneration(), ip);
+        return coordinator.withLock(targetId, () -> {
+            Long generation = transactionTemplate.execute(status -> {
+                User target = userMapper.selectAnyById(targetId);
+                if (target == null || Integer.valueOf(1).equals(target.getDeleted())) {
+                    throw BizException.notFound("用户不存在");
+                }
+                int changed = userMapper.updateQuotaOverride(
+                        targetId, request.override(), LocalDateTime.now(clock));
+                if (changed == 0) {
+                    throw BizException.notFound("用户不存在");
+                }
+                User updated = userMapper.selectAnyById(targetId);
+                return updated == null ? null : updated.getQuotaGeneration();
+            });
 
-        Map<String, Object> data = new LinkedHashMap<>();
-        data.put("quotaUsed", 0);
-        data.put("quotaLimit", request.override());
-        data.put("remaining", request.override());
-        data.put("quotaGeneration", updated.getQuotaGeneration());
-        return data;
+            /*
+             * 只调整每日上限，不重置今日已用次数。
+             * 因此这里不能再递增配额代次或删除 Redis 计数；否则管理员每次改上限，
+             * 用户当天已经消耗的次数都会被误清零。
+             */
+            QuotaService.QuotaSnapshot quota = quotaService.remaining(targetId);
+            Map<String, Object> data = new LinkedHashMap<>();
+            data.put("quotaUsed", quota.quotaUsed());
+            data.put("quotaLimit", quota.quotaLimit());
+            data.put("remaining", quota.remaining());
+            data.put("quotaGeneration", generation);
+            audit(adminId, "quota_adjust",
+                    "targetUserId=" + targetId + ",override=" + request.override()
+                            + ",generation=" + generation
+                            + ",quotaUsed=" + quota.quotaUsed(), ip);
+            return data;
+        });
     }
 
+    /**
+     * 禁用或启用账号。状态变化与审计日志分离，审计失败不回滚业务状态。
+     */
     @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> changeUserStatus(Long adminId, Long targetId,
                                                 UserStatusRequest request, String ip) {
@@ -284,6 +327,7 @@ public class AdminService {
         return data;
     }
 
+    /** 分页查询脱敏诊断记录，管理端不读取完整报告正文。 */
     public Map<String, Object> pageDiagnoses(Long userId, String status,
                                              LocalDate startDate, LocalDate endDate,
                                              long page, long size) {
@@ -326,6 +370,7 @@ public class AdminService {
         return page(records, total, page, size);
     }
 
+    /** 分页查询 AI 调用元数据，用于成本、失败率和模型排障。 */
     public Map<String, Object> pageAiLogs(String scene, String status,
                                           LocalDate startDate, LocalDate endDate,
                                           long page, long size) {
@@ -376,6 +421,7 @@ public class AdminService {
         return page(records, total, page, size);
     }
 
+    /** 分页查询系统审计日志，result=1 表示成功、0 表示失败。 */
     public Map<String, Object> pageSystemLogs(String action, Integer result,
                                               LocalDate startDate, LocalDate endDate,
                                               long page, long size) {
@@ -414,10 +460,12 @@ public class AdminService {
         return page(records, total, page, size);
     }
 
+    /** 返回系统配置当前值和元数据，供管理端配置页展示。 */
     public Map<String, Object> configs() {
         return Map.of("items", configService.listForAdmin());
     }
 
+    /** 批量更新配置：先校验重复键和值域，再委托 ConfigService 单事务写入。 */
     public Map<String, Object> updateConfigs(ConfigUpdateRequest request) {
         Set<String> keys = new HashSet<>();
         Map<String, String> values = new LinkedHashMap<>();

@@ -15,6 +15,7 @@ import { existsSync } from 'node:fs'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const FRONTEND = 'http://127.0.0.1:5173'
 const BACKEND = 'http://127.0.0.1:8080'
@@ -348,7 +349,11 @@ async function main() {
   console.log('\n全部页面巡检通过。')
 }
 
-main().catch((error) => {
-  console.error(error)
-  process.exitCode = 1
-})
+export { CdpClient, evaluate, navigate, loginThroughForm, findChrome, waitForDebugPort, sleep }
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  main().catch((error) => {
+    console.error(error)
+    process.exitCode = 1
+  })
+}

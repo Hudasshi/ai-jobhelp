@@ -1,0 +1,8 @@
+{
+  "Command": "npm.cmd run smoke:ui",
+  "Directory": "C:\\Users\\胡大师\\Desktop\\基于 Spring Boot 与 Vue 的 AI 求职助手\\AI求职助手系统\\frontend",
+  "Started": "2026-12-10T18:49:37.0115395+08:00",
+  "Finished": "2026-12-10T18:50:17.2757443+08:00",
+  "ExitCode": 0,
+  "Log": "C:\\Users\\胡大师\\Desktop\\基于 Spring Boot 与 Vue 的 AI 求职助手\\AI求职助手系统\\review-artifacts\\audit-20261210\\ui-final.log"
+}

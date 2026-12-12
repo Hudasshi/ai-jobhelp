@@ -2,6 +2,7 @@ package com.qznu.jobhelper.ability.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.qznu.jobhelper.ability.entity.AbilityEntry;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
@@ -35,4 +36,10 @@ public interface AbilityEntryMapper extends BaseMapper<AbilityEntry> {
             WHERE user_id = #{userId} AND deleted = 0
             """)
     int nextSortNo(@Param("userId") Long userId);
+
+    /**
+     * 账号注销专用物理删除，不能使用 BaseMapper.delete 的逻辑删除语义。
+     */
+    @Delete("DELETE FROM ability_entry WHERE user_id = #{userId}")
+    int physicalDeleteByUserId(@Param("userId") Long userId);
 }

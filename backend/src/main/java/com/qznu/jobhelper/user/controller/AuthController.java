@@ -26,11 +26,21 @@ public class AuthController {
         this.authService = authService;
     }
 
+    /**
+     * 注册账号并直接签发登录 Token。
+     *
+     * <p>注册成功即登录，避免前端再调用一次登录接口；用户名唯一性、
+     * 密码哈希和初始配额都在 AuthService 内完成。</p>
+     */
     @PostMapping("/register")
     public Result<AuthData> register(@Valid @RequestBody RegisterRequest request) {
         return Result.ok(authService.register(request));
     }
 
+    /**
+     * 校验用户名密码，记录登录审计，并返回 JWT 与角色。
+     * IP 只用于审计，不参与授权判断。
+     */
     @PostMapping("/login")
     public Result<AuthData> login(@Valid @RequestBody LoginRequest request,
                                   HttpServletRequest servletRequest) {
